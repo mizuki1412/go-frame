@@ -37,3 +37,4 @@ logs/
 .env.local
 .zcodeignore
 .openidea
+.zcode

@@ -13,6 +13,11 @@ var rootCmd *CMD
 
 // 包装加载 config，从--config 中读取配置文件地址
 func decoCmd(cmd *cobra.Command) {
+	// 只有子命令、自身没有 Run 的父命令保持 cobra 默认行为（打印帮助）：
+	// 包装后 cmd.Run 非 nil 会让 cobra 认为其可执行，执行时调用原先为 nil 的 run 而 panic
+	if cmd.Run == nil {
+		return
+	}
 	run := cmd.Run
 	cmd.Run = func(cmd *cobra.Command, args []string) {
 		// viper的bind必须放这里，放外面会导致多个cmd的flag覆盖
