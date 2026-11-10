@@ -163,6 +163,13 @@ var binders = map[reflect.Type]binderFunc{
 	reflect.TypeOf(int32(0)): setIntKind,
 	reflect.TypeOf(int64(0)): setIntKind,
 	reflect.TypeOf(byte(0)):  setIntKind,
+	// uint 族：分页 Page/Size 等无符号过滤参数（uint64 缺席时绑定不生效，保持零值）
+	reflect.TypeOf(uint(0)):    setUintKind,
+	reflect.TypeOf(uint8(0)):   setUintKind,
+	reflect.TypeOf(uint16(0)):  setUintKind,
+	reflect.TypeOf(uint32(0)):  setUintKind,
+	reflect.TypeOf(uint64(0)):  setUintKind,
+	reflect.TypeOf(uintptr(0)): setUintKind,
 	reflect.TypeOf(float64(0)): func(fieldV reflect.Value, val string, _ bool, _ reflect.StructField) {
 		if !stringkit.IsNull(val) {
 			fieldV.SetFloat(cast.ToFloat64(val))
@@ -258,6 +265,13 @@ var binders = map[reflect.Type]binderFunc{
 func setIntKind(fieldV reflect.Value, val string, _ bool, _ reflect.StructField) {
 	if !stringkit.IsNull(val) {
 		fieldV.SetInt(cast.ToInt64(val))
+	}
+}
+
+// setUintKind 无符号整型绑定，与 setIntKind 对偶（负值经 cast 归零）
+func setUintKind(fieldV reflect.Value, val string, _ bool, _ reflect.StructField) {
+	if !stringkit.IsNull(val) {
+		fieldV.SetUint(cast.ToUint64(val))
 	}
 }
 
