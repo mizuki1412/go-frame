@@ -95,7 +95,14 @@ func (dao SelectDao[T]) OneStringCtx(ctx context.Context) string {
 		d = dao.whereNLogicDel()
 	}
 	d = d.Limit(1)
-	rows := d.QueryRowsCtx(ctx)
+	return d.oneStringNoLimitCtx(ctx)
+}
+
+// oneStringNoLimitCtx 取第一行第一列为字符串，不追加 Limit(1)。
+// 供 PageCtx 的 count 包装查询使用：本包 Limit 经 Prefix/Suffix 包装的
+// 子查询会落进内层（select count(1) from (... LIMIT 1) t），把 total 压成每页行数。
+func (dao SelectDao[T]) oneStringNoLimitCtx(ctx context.Context) string {
+	rows := dao.QueryRowsCtx(ctx)
 	defer rows.Close()
 	for rows.Next() {
 		ret, err := rows.SliceScan()
@@ -218,7 +225,8 @@ func (dao SelectDao[T]) PageCtx(ctx context.Context, p Page) ([]*T, uint64) {
 		d = dao.whereNLogicDel().IgnoreLogicDel()
 	}
 	d1 := d.Limit(p.PageSize).Offset(p.PageSize * (p.PageNum - 1))
-	// 总数：内层只取常量列 1，避免回传全部字段
+	// 总数：内层只取常量列 1，避免回传全部字段。
+	// 不走 OneStringCtx（它会追加 Limit(1) 并落进 count 子查询内层，total 恒等于每页行数）
 	d2 := d.resetColumns("1").Prefix("select count(1) from (").Suffix(") t")
-	return scanObjListCtx(ctx, d1), cast.ToUint64(d2.OneStringCtx(ctx))
+	return scanObjListCtx(ctx, d1), cast.ToUint64(d2.oneStringNoLimitCtx(ctx))
 }

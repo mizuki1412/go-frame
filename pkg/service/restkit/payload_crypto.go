@@ -22,3 +22,10 @@ func EnablePayloadCrypto(path ...string) {
 		ctx.JsonSuccess(map[string]string{"publicKey": middleware.PayloadPublicKey()})
 	}).Api(openapi.Tag("restkit:报文加密"), openapi.Summary("获取报文加密公钥"), openapi.Security(nil))
 }
+
+// ProtectPayloadCrypto 按路径前缀对敏感路由启用报文加解密（写请求强制解密、响应强制加密），
+// 未命中前缀的路由原样放行。名单须与前端 payloadCryptoEnable 的 include 保持同步。
+// 须在 restkit.Run() 之前调用；建议与 EnablePayloadCrypto 一同使用（公钥下发端点）。
+func ProtectPayloadCrypto(prefixes ...string) {
+	GetRouter().Use(middleware.ProtectPayloadCrypto(prefixes...))
+}

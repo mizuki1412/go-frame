@@ -65,6 +65,9 @@ func UpdatePwd(uid int64, oldPwd, newPwd string) {
 	if !cryptokit.CheckPwd(oldPwd, user.Pwd.String) {
 		panic(exception.New("原密码错误"))
 	}
+	if msg := cryptokit.PwdError(newPwd); msg != "" {
+		panic(exception.New(msg))
+	}
 	user.Pwd.Set(cryptokit.HashPwd(newPwd))
 	user.UpdateDt.Set(time.Now())
 	dao.UpdateObj(user)
@@ -131,6 +134,9 @@ func UpdateUserInfo(uid int64, params UpdateUserInfoParams) {
 		}
 		if !cryptokit.CheckPwd(params.OldPwd.String, user.Pwd.String) {
 			panic(exception.New("原密码错误"))
+		}
+		if msg := cryptokit.PwdError(params.NewPwd.String); msg != "" {
+			panic(exception.New(msg))
 		}
 		user.Pwd.Set(cryptokit.HashPwd(params.NewPwd.String))
 	}
@@ -206,6 +212,9 @@ func AddUser(params AddUserParams, checkSms bool) *model.User {
 		u.Username.Set(params.Username)
 	}
 	if params.Pwd.Valid {
+		if msg := cryptokit.PwdError(params.Pwd.String); msg != "" {
+			panic(exception.New(msg))
+		}
 		u.Pwd.Set(cryptokit.HashPwd(params.Pwd.String))
 	}
 	if params.Name.Valid {
