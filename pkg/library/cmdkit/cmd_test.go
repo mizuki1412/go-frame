@@ -47,13 +47,41 @@ func TestGetRetKeepsLastLineWithoutNewline(t *testing.T) {
 	}
 }
 
-func TestGetRetStderrAsError(t *testing.T) {
+// newFailCmd 起一个退出码非 0 的子进程（go 无法识别的子命令，退出码 2）。
+func newFailCmd(t *testing.T) *exec.Cmd {
+	t.Helper()
+	cmd := exec.Command("go", "notacommand-for-test")
+	if err := cmd.Start(); err != nil {
+		t.Skipf("无法启动子进程（跳过）: %v", err)
+	}
+	return cmd
+}
+
+// P3 回归：退出码 0 时 stderr 内容只是警告（ffmpeg/ffprobe 习惯），不得转 error。
+func TestGetRetIgnoresStderrOnZeroExit(t *testing.T) {
 	cmd := newEchoCmd(t)
 	stdout := io.NopCloser(strings.NewReader("out\n"))
+	stderr := io.NopCloser(strings.NewReader("[warn] something"))
+	got, err := getRet(stdout, stderr, cmd)
+	if err != nil {
+		t.Fatalf("退出码 0 时 stderr 不应转 error，got %v", err)
+	}
+	if got != "out\n" {
+		t.Errorf("getRet = %q, want %q", got, "out\n")
+	}
+}
+
+// P3 回归：退出码非 0 才是失败，错误信息要并入 stderr 内容。
+func TestGetRetFailsOnNonZeroExit(t *testing.T) {
+	cmd := newFailCmd(t)
+	stdout := io.NopCloser(strings.NewReader(""))
 	stderr := io.NopCloser(strings.NewReader("boom"))
 	_, err := getRet(stdout, stderr, cmd)
-	if err == nil || !strings.Contains(err.Error(), "boom") {
-		t.Errorf("stderr 内容应转为 error，got %v", err)
+	if err == nil {
+		t.Fatalf("退出码非 0 应返回 error")
+	}
+	if !strings.Contains(err.Error(), "boom") {
+		t.Errorf("错误信息应包含 stderr 内容，got %v", err)
 	}
 }
 

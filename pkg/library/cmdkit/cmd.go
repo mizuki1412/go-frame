@@ -3,6 +3,7 @@ package cmdkit
 import (
 	"bufio"
 	"errors"
+	"fmt"
 	"io"
 	"os/exec"
 	"strings"
@@ -84,10 +85,21 @@ func Run(command []string, params ...RunParams) (string, error) {
 }
 
 func getRet(stdout io.ReadCloser, stderr io.ReadCloser, cmd *exec.Cmd) (string, error) {
-	// P2 修复：ReadString 在「无尾换行的最后一行」时同时返回数据与 io.EOF，
-	// 原实现先判错 break 后拼接，会丢掉这一行；改为先追加再判错。
-	// 循环拼接改用 strings.Builder（§11.4：O(n) 拼接替代 O(n²) 的 ret += line）。
+	// P3 修复：成败以退出码为准（cmd.Wait()），stderr 内容仅在退出码非 0 时并入错误——
+	// ffmpeg/ffprobe 等工具正常完成也会向 stderr 写警告，原实现「stderr 非空即失败」会误判；
+	// stderr 与 stdout 并发读取，避免 stderr 写满管道缓冲阻塞子进程、stdout 永远等不到 EOF 的死锁。
 	var sb strings.Builder
+	errCh := make(chan error, 1)
+	go func() {
+		bytesErr, err := io.ReadAll(stderr)
+		if err != nil {
+			errCh <- err
+		} else if len(bytesErr) != 0 {
+			errCh <- errors.New(string(bytesErr))
+		} else {
+			errCh <- nil
+		}
+	}()
 	reader := bufio.NewReader(stdout)
 	var readErr error
 	for {
@@ -101,15 +113,13 @@ func getRet(stdout io.ReadCloser, stderr io.ReadCloser, cmd *exec.Cmd) (string, 
 		}
 	}
 	ret := sb.String()
-	bytesErr, err := io.ReadAll(stderr)
-	if err != nil {
-		return ret, err
-	}
-	if len(bytesErr) != 0 {
-		return ret, errors.New(string(bytesErr))
-	}
-	if err = cmd.Wait(); err != nil {
-		return ret, err
+	stderrErr := <-errCh
+	waitErr := cmd.Wait()
+	if waitErr != nil {
+		if stderrErr != nil {
+			return ret, fmt.Errorf("%v: %s", waitErr, strings.TrimSpace(stderrErr.Error()))
+		}
+		return ret, waitErr
 	}
 	return ret, readErr
 }
