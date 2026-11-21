@@ -17,6 +17,7 @@ Go scaffold for vibe-coding REST services (gin + viper + cobra + sqlx/squirrel +
 - Module path `github.com/example/go-frame` and project name `go-frame` are placeholders; rename (go.mod module path + import prefixes, at minimum) before reuse.
 - Go toolchain: go 1.27.0 (go.mod `go 1.27.0`).
 - Business modules: `mod/user/`, `mod/common/`（文件上传/下载/列表/删除，存储在 project.dir 下 common/，路径校验在 service.safeRelPath）. Agent runtime lives outside `mod/` in `agent/` (infra-like, may not be imported by `mod/*`).
+- **`mod/*` 对下游项目只作代码参考，禁止被下游项目直接 import**（2026-11-21 起）：下游项目要用某个 mod，必须把该 mod 目录整体复制到项目自己的 `mod/` 下（连同其传递依赖的 mod），并把 import 前缀改写为项目自身模块路径后维护；`pkg/*` 仍作为框架库正常引用。已有实践：plm-server 复制了 `mod/user` + `mod/common` 为 `plm/mod/user` + `plm/mod/common`，不再引用 `github.com/example/go-frame/mod/*`。
 
 ## Layout
 
