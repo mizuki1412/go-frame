@@ -13,7 +13,7 @@ Go scaffold for vibe-coding REST services (gin + viper + cobra + sqlx/squirrel +
     go build ./... && go vet ./... && gofmt -l . && go test ./...
     ```
     Caveat: on a Windows checkout with `core.autocrlf=true`, `gofmt -l .` lists nearly every file because files are CRLF on disk (repo stores LF). `gofmt -d` shows content-identical diffs — treat that as clean; only real formatting diffs count.
-- Tests: pkg infra (`pkg/class`, `pkg/library/cmdkit`, `pkg/library/cryptokit`, `pkg/library/framekit`, `pkg/service/tokenkit`, `pkg/service/sqlkit`（免 DB 的 SQL 生成单测）, `pkg/service/restkit/context|middleware`（BindForm/中间件单测）, …) plus `agent/runtime`（含 mcp）与 `agent/runtime/sessionstore` and `pkg/cli` (bind_agent_test); no `mod/` tests, no lint config, no CI.
+- Tests: pkg infra (`pkg/class`, `pkg/library/cmdkit`, `pkg/library/cryptokit`, `pkg/library/framekit`, `pkg/service/tokenkit`, `pkg/service/sqlkit`（免 DB 的 SQL 生成单测）, `pkg/service/restkit/context|middleware`（BindForm/中间件单测）, …) plus `agent/runtime`（含 mcp）与 `agent/runtime/sessionstore` and `pkg/cli` (bind_agent_test); mod 侧仅 `mod/user/service`（session_service_test.go），no lint config, no CI.
 - Module path `github.com/example/go-frame` and project name `go-frame` are placeholders; rename (go.mod module path + import prefixes, at minimum) before reuse.
 - Go toolchain: go 1.27.0 (go.mod `go 1.27.0`).
 - Business modules: `mod/user/`, `mod/common/`（文件上传/下载/列表/删除，存储在 project.dir 下 common/，路径校验在 service.safeRelPath）. Agent runtime lives outside `mod/` in `agent/` (infra-like, may not be imported by `mod/*`).
@@ -27,11 +27,11 @@ pkg/                          # reusable infra, MUST NOT depend on mod/*
   library/*kit/                 pure utility packages
   service/*kit/                 infra kits: restkit, sqlkit, configkit, logkit, tokenkit, rediskit, aikit, mqttkit, netkit, cachekit, cronkit, excelkit, pdfkit, serialkit, storagekit
   cli/                          cobra root command + viper config binding
-agent/                        # eino-ADK agent runtime (see Agent runtime below)
+agent/                        # eino-ADK agent runtime（规范见 agent/AGENTS.md）
   runtime/                      model.go (chat model factory), runner.go (Runner + middleware wiring)
   runtime/sessionstore/         会话历史持久化：每个 session ID 一个目录（history.json 消息历史 + perf.json 调用耗时明细）
   tools/                        agent 工具（ragflow.go: RAGFlow 知识库检索 rag_search）
-mod/<name>/                   # business module, strict 4 layers
+mod/<name>/                   # business module, strict 4 layers（模块开发手册见 mod/AGENTS.md）
   mod.go                        All() []func(*router.Router) — aggregate each resource's Init
   model/                        entity structs (db/json/pk/table tags only, no HTTP tags)
   dao/<resource>dao/            embeds sqlkit.Dao[T] + CascadeOpts + query methods
@@ -43,21 +43,23 @@ sql/                          # user 模块 DDL：user.mysql8.sql（MySQL 8.0+�
 main.go                       # cli.RootCMD(...) → user.Init()（注册权限数据源）→ restkit.AddActions(user.All()...) → restkit.Run()
 ```
 
-## User module data model (mod/user)
+## 子目录 AGENTS.md（就近生效的深度规范）
 
-- `sys_user` 单列 `department`（部门决定数据范围）；角色为**多对多**：`sys_user_role` 中间表（组合主键 userid+roleid，无逻辑删除），`User.Roles []*Role` 无 db tag，仅由 `userdao` 的 `NewCascadeManyLink` 经中间表批量装配（整批 2 条 SQL）。角色为全局对象，`Role` **不再有 Department**。
-- `immutable`（user/role/department）是正式列，不再塞 Extend；`Extend` 只放 `privilegeExclude`。`role id=0` 为内置超级管理员（`model.RoleIdSuperAdmin`），持有者禁止经管理员接口改绑/删除。
-- **权限判定的运行时权威在 `tokenkit.Principal`**（多角色并集 − 剔除，且支持 `*` 通配）；`service.LoadPrincipal` 是唯一的 `Principal` 装配入口。`model.User.HasPrivilege` 只做精确匹配，供 model 层内部使用。
-- 权限码常量集中在 `model/privilege.go`，与 `sql/*.sql` 的 `sys_privilege_constant` 种子数据一一对应（两边必须同步）。内置超级管理员角色种子 `privileges = ['*']`。
-- 鉴权数据源装配用 `tokenkit.SetLoader(service.LoadPrincipal)`；新增业务模块时要为其权限码与 `sys_privilege_constant` 补种子，否则字典接口不展示但鉴权已生效。
-- 角色绑定为整体替换语义（`userroledao.ReplaceForUser`：先删后插），AddUser/UpdateUser 中用户行与绑定同事务（`sqlkit.TxArea` + 用 `targetDS` 构造 dao）。
-- 四张业务表均有 `createdt`/`updatedt`，服务层每次 `UpdateObj` 前显式 `UpdateDt.Set(time.Now())`（sqlkit 不自动填充）。
+| 文件 | 内容 |
+| --- | --- |
+| `mod/AGENTS.md` | 模块开发手册：四层边界、Naming、路由+OpenAPI、Response、BindForm、cascade、新增模块 checklist、mod/user 参照实现 |
+| `pkg/AGENTS.md` | pkg 红线（禁 import mod/*）、新增 kit/配置键家族接线清单 |
+| `pkg/service/sqlkit/AGENTS.md` | DAO/SQL 约定：Ctx 变体、UpsertObj、EscapeName、QueryStreamMap、WithSchema TX 快照、RawPlaceholder、DSN/params 值语义 |
+| `pkg/service/tokenkit/AGENTS.md` | 会话存储布局、双闸门过期、Principal 缓存与失效、uid string 约定、fail closed |
+| `agent/AGENTS.md` | runner 中间件编排、sessionstore、MCP 接入、Windows 约束集中地 |
+
+AGENTS.md 标准支持层级发现（就近生效）：改某子目录代码时以该目录的 AGENTS.md 为准；本根文件只保留跨切面红线与地图，勿把深度内容回填到这里。
 
 ## Config
 
-- Every key is a `const` in `pkg/cli/configkey/*.go`, bound as cobra flag in `pkg/cli/bind.go`, read via `configkit.GetString/GetInt/GetBool(key, default...)` — never read viper directly.
+- Every key is a `const` in `pkg/cli/configkey/*.go`, bound as cobra flag in `pkg/cli/bind.go`, read via `configkit.GetString/GetInt/GetBool(key, default...)` — never read viper directly. 新增 kit/配置键的接线清单见 `pkg/AGENTS.md`。
 - Defaults: `:10000` for REST server; `/v3/api-docs` serves the OpenAPI JSON (no bundled UI). REST 另有 `rest.requestBodySize`（请求体上限 MB，默认 32，0 不限制，经 `middleware.MaxBody` 接线）与 `rest.logRequestBody`（请求参数 info 级日志开关，默认 true，pwd/password/passwd 自动掩码）。
-- DB 另有 `db.sslMode`（PG/Kingbase sslmode：disable/require/verify-ca/verify-full，默认 disable；MySQL DSN 固定 utf8mb4，loc 取 timekit 时区）。**建连超时默认值**：mysql DSN 自动追加 `timeout=10s`、PG/Kingbase 追加 `connect_timeout=10`，避免主机不可达/半开链路时无限阻塞在拨号上；params 显式配了同名 `timeout` 则不追加默认值。`DataSourceParam.Params`（json `params`）为 mysql 参数，追加到 DSN、go-sql-driver 在每个新连接上 SET 生效（如 `sql_mode` 放宽零日期写入、`lock_wait_timeout` 压 MDL 等锁时长，2026-10 datax 引入）。值分两类处理：驱动级参数（`timeout`/`readTimeout`/`writeTimeout`/`interpolateParams` 等，见 `driverLevelMysqlParam` 表）由 go-sql-driver 自己解析，值是 Go 形态（`5m`、`true`），**不经引号包裹**；其余为系统变量，按 SQL 值语义由 `quoteParamSQLValue` 归一：字符串型自动补单引号（驱动把参数原样拼成 `SET <key> = <value>`，漏引号时含逗号的值会 1064、建连即 panic），数字与 true/false/on/off/default/null 原样保留，已带单引号的值不再处理。
+- DB 另有 `db.sslMode`（PG/Kingbase sslmode：disable/require/verify-ca/verify-full，默认 disable）。DSN 构建细节（utf8mb4/loc、建连超时默认值）与 `DataSourceParam.Params` 的值分类/引号语义见 `pkg/service/sqlkit/AGENTS.md`。
 - Config file: `config.yaml` in working dir, override with `-c/--config`.
 - Env placeholders: after `ReadInConfig`, `loadConfig` expands `${ENV_NAME}` in string config values to `os.Getenv(ENV_NAME)`; unset vars expand to empty string (2026-09-19, VERSION 20260919).
 - Key families (each in its own `configkey/*.go`): rest/db/token/redis/... plus the agent stack:
@@ -66,7 +68,7 @@ main.go                       # cli.RootCMD(...) → user.Init()（注册权限�
     - `agent.*`: skillsDir, stream, maxIterations, checkpointDir, workspaceDir, sessionDir — 全部留空安全降级（不启用对应能力）.
     - `ragflow.*`: baseUrl, apiKey, datasetIds（前两者 + datasetIds 配齐才注册 rag_search 工具）+ 检索参数（knnTopK/similarityThreshold/…）.
 
-## Conventions
+## Conventions（跨切面红线）
 
 ### Layer boundaries
 
@@ -77,95 +79,9 @@ dao:        SQL only — parameterized Where("col=?", v), WhereJsonbPathEq, With
 model:      struct tags: db, json, pk, table, auto, logicDel, comment, default, validate.
 ```
 
-- `BindForm` 原生 `[]string` 字段按**重复键**绑定（2026-11-19，此前原生切片不在 binders 表内，绑出 nil →
-  required 误报，如 `/work_item/del` 的 `ids`）：form/query 合并取全部值、过滤空串项，路由 Param 单值兜底；
-  单测见 context_test.go 的 TestBindStructStringSlice*。JSON body 的 `[]string` 走 ShouldBindJSON 整体绑定
-  （body 优先于 query）；嵌套对象数组等复杂结构仍需前端显式 `Content-Type: application/json`。
-
 **Forbidden**: controller→dao direct call, dao business logic, service touching `*context.Context`, model with HTTP tags, `pkg/*` importing `mod/*`.
 
-### Naming
-
-| Element            | Rule                                                              | Example                                   |
-| ------------------ | ----------------------------------------------------------------- | ----------------------------------------- |
-| Module dir         | `mod/<singular_lower>/`                                           | `mod/user/`                               |
-| Resource dir       | `dao/<resource>dao/`, `controller/<resource>/`                    | `dao/userdao/`, `controller/user/`        |
-| DAO struct         | `type Dao struct { sqlkit.Dao[model.User] }`                      | embedded                                  |
-| DAO New            | `userdao.New(opts CascadeOpts, ds ...*sqlkit.DataSource) Dao`     |                                           |
-| Service            | `package service`, function-style (no struct)                     | `func Login(username, phone, pwd string)` |
-| Controller handler | `func Xxx(ctx *context.Context)`                                  | `LoginByUsername`, `ListUsers`            |
-| Init               | `func Init(router *router.Router)` — one per resource sub-package | in `index.go`                             |
-| Route prefix       | `/<resource>` or `/<resource>/admin`                              | `/user`, `/user/admin`                    |
-
-### DAO cascade
-
-```go
-type CascadeOpts struct { Role bool; Department bool }
-var OptsDefault = CascadeOpts{Role: true, Department: true}
-// New registers cascades via dao.WithCascadeOpts(opts, func(obj *T, ctx sqlkit.CascadeCtx) { ... })
-```
-
-Batch strategy with `WithCascadeBatchLinks` to avoid N+1. No byte enums.
-
-### sqlkit 数据访问 (pkg/service/sqlkit)
-
-- 全链路提供 `*context.Context` 的 `Ctx` 后缀变体（`OneCtx/ListCtx/PageCtx/CountCtx/ExecCtx/QueryRawCtx/SelectOneByIdCtx/...`）；无 ctx 的老方法等价于 `context.Background()`，REST/异步场景需要超时与取消传播时用 Ctx 变体。
-- `UpsertObj(dest, conflictCols...)`：PG/SQLite 走 `ON CONFLICT(...) DO UPDATE`、MySQL 走 `ON DUPLICATE KEY UPDATE`，更新列为全部可更新列减主键/自增/冲突列；`Replace()` 仅 MySQL/SQLite（其他驱动提前 panic）。`InsertBatch` 按列数自动分片（单语句参数 ≤32768，防 PG 65535 协议上限），无需手动分批。
-- `WhereJsonbPathText/Eq` 的 key 与值均已参数化，key 可直接接用户输入（此前 key 被包成标识符，PG 上报 column not exist）；`SelectEx/SelectPrefix` 的排除参数传未转义字段名。
-- 昂贵 debug 日志参数（如 args 的 JSON 序列化）用 `logkit.DebugEnabled()` 先判级再拼装，勿在调用点无条件求值。
-- `WithSchema` 的拷贝持有创建那一刻的 TX 快照：在父 ds `BeginTX` 之前创建则其读写不进父事务，需要事务时先 BeginTX 再 WithSchema。
-- `EscapeName` 对标识符内部定界符翻倍（mysql/taos 的 ` → ``，PG/Oracle/DM 的 " → ""），不经它手工拼转义符是唯一合法路径；只包外层会把含反引号的列名（现实中存在，如 `` concat(scjj.`统一社会信用代码`, ...) ``）提前闭合成 1064。
-- `QueryStreamMap(sql, fn(row) error, args...)` 流式读取：逐行回调、不整页积攒（mysql 驱动 Next 本就是逐行惰性读网络包），大表/宽行/大字段场景内存 O(1)。fn 返回 error 立即终止并原样上抛；scan/迭代错误同样返回 error（不像 QueryListMap 走 panic）；查询建立失败仍 panic 可被 RecoverFuncWrapper 捕获。fn 的 map 仅当轮回调有效；流式占用一个连接直到迭代结束，需并发写入时连接池 maxOpen ≥ 2。免 DB 单测见 datasource_stream_test.go 的内存 fake driver。
-- 不走 squirrel 的原生 SQL 拼接（如业务侧批量 INSERT 参数化）用导出的 `sqlkit.RawPlaceholder(driver, index)` 按驱动生成占位符（pg/kingbase `$n`、dm/oracle `:n`、其余 `?`），配合 `Exec(sql, args)` 参数化执行；不要手工拼值进 SQL 文本——值含引号/反斜杠时只有驱动转义是安全的（`FormatRawValue` 只转义 `'` 不转义 `\`，仅适用于拼 where 条件等键值可控场景）。
-
-### Routing + OpenAPI
-
-```go
-router.Group("/user/login").Post("", Login).Api(
-    openapi.Tag("user:用户模块"),
-    openapi.Summary("登录"),
-    openapi.ReqParam(loginParam{}),
-    openapi.Response(ResLogin{}),
-    openapi.Security(nil),  // nil = no auth required
-)
-```
-
-- Mandatory: `Tag`, `Summary`.
-- Guard with `middleware.AuthLogin()` / `AuthPerm()` / `AuthPermAll()` / `AuthRole()` / `AuthDept()`; open endpoints get `openapi.Security(nil)`.
-- 鉴权失败分两档：**登录失效/域不匹配用 `context.ResultAuthErr`(401)**（`middleware.deny`），**权限/角色/部门不足用 `context.ResultPermErr`(403)**（`middleware.denyPerm`、`ctx.MustPerm` panic 也带 403 业务码）。前端（webkit-sample）对 401 清会话跳登录页、对 403 仅提示——新增拦截器时保持这个分档，勿把权限不足打回 401（会触发前端跳登录死循环）。
-- `main.go` 必须先调 `user.Init()`（注册 tokenkit 权限数据源）再 `restkit.AddActions(...)`；未注册时鉴权 **fail closed**，管理员接口对所有人关闭。
-
-### Auth stack (pkg/service/tokenkit)
-
-token 为**不透明随机串**（crypto/rand 32 字节 hex），不含载荷，状态全部以服务端会话记录为准。取代了原来的 `pkg/service/jwtkit`（已删除，含其 `jwt.*` 配置与 `jwt.secret` 密钥项）。换来三件事：剔出即时生效、无需签名密钥（消灭「空密钥」P0）、多端/顶号/在线列表天然是 Redis 原语。
-
-存储布局（逻辑 key，redis 后端自动加 `redis.prefix`；未配置 `redis.host` 时退回进程内内存，仅限单机开发与单测）：
-
-| key            | 类型   | 内容                                                   |
-| -------------- | ------ | ------------------------------------------------------ |
-| `tk:t:<token>` | STRING | 会话 JSON，TTL = `token.idle`                          |
-| `tk:u:<uid>`   | SET    | 该用户在线的 token 集合                                |
-| `tk:online`    | ZSET   | 全局在线索引，member=token，score=最后活跃时间（毫秒） |
-
-- 两道独立过期闸门：`token.idle` 管「多久没动」（鉴权滑动续期；会话记录写入按「距上次落库超空闲窗口一半」节流，在线索引 score 每次鉴权都更新），`token.expire` 管「总共能活多久」（以 `LoginTime` 为基准，**续期无法延长**）。`token.multiLogin=false` 时新登录顶掉该用户全部旧会话。
-- 公开 API：`Create/Parse/Refresh/Destroy/DestroyByUser/ListByUser/OnlineCount/ListOnline/ListOnlineOf/LastActive`。`Refresh` 返回 `(*Session, bool)`（鉴权中间件据此免二次解析）；**LastActive 的实时权威在 `tk:online` 的 score**，展示类读取（`LastActive/ListOnline/ListOnlineOf`）一律取 score，会话记录里的字段允许 idle/2 滞后。
-- **用户 id 一律是不透明 `string`**（`Session.UserId` / `Principal.UserId` / `Loader` / `PrincipalOf` / `InvalidatePrincipal` 全部如此）。tokenkit 只把 id 当标识用于建索引与传参，**不做任何数值假设**——自增 bigint 由调用方 `strconv.FormatInt` 成十进制串，UUID/雪花 id 原样传入；业务层的 `int64` ↔ `string` 转换只发生在边界（mod/user 在 `service.uidOf` 与 `cast.ToInt64`）。
-- HTTP 层取身份用 `ctx.GetUidStr() string`（首选）；`ctx.GetUid() int64` 仅供 id 确为数值型的业务层，**非数字 id 会静默返回 0，调用方须自行校验**。
-- `OnlineSession.UserId` 刻意用外层 `int64` 字段遮蔽内层 tokenkit 的 `string` 版，让在线列表的 `userId` 与用户模块其余接口保持数字类型一致。
-- `tokenkit/authz.go` 定义 `Principal`（UserId/Department/Roles/Privileges/Exclude）与 `HasPerm/HasPrivilege/HasRole/HasDept/IsDeptUnder`，**nil 一律拒绝（fail closed）**。`Principal` 有 1 分钟 `cachekit` 缓存，改角色/部门/剔除项后必须调 `tokenkit.InvalidatePrincipal(uid)`（角色变更用 `service.InvalidateRolePrincipals(roleId)` 反查受影响用户）。
-- restkit 侧对应物：`ctx.GetToken/GetSession/GetUidStr/GetUid/IsLogin/RefreshToken/DestroyToken/SetTokenCookie/SessionOptions`（`context/token.go`）与 `ctx.Principal/HasPerm/HasPermAll/HasRole/HasDept/MustPerm`（`context/authz.go`）。
-- 传给 service 层的是 `*tokenkit.Principal` 而非 `*context.Context`——service 不接触 HTTP 语义的上下文。
-- `ListOnline` 会先按空闲窗口批量清理在线索引的僵尸成员再分页；页内逐条回读会话记录，**单页 limit 建议 ≤200**。
-
-### Response format
-
-```json
-{ "result": 0, "message": "", "data": {}, "total": 0 }
-```
-
-- 0 = success, 401 = 登录失效, 403 = 权限不足（HTTP 状态同步 403）, 500 = business error (from `panic(exception.New(...))`, caught by `middleware.Recover`; `exception.NewCode(code, ...)` 的 300~999 业务码随 result 透传).
-- `ctx.JsonSuccess(data...)`, `ctx.JsonSuccessWithPage(data, total)`, `ctx.JsonError(msg)`, `ctx.JsonErrorCode(code, msg)`.
-- 列表分页约定：dao 层 `List(param)` 返回 `(list, total)`（分页时 total 为 count 结果，不分页为 len）；service 层接 `PageNum/PageSize`（`PageSize<=0` 不分页）；controller 用 `JsonSuccessWithPage`。前端配套 `parsePage`（webkit-sample `lib/utils/page.js`）把 `{data,total}` 映射为 kit-pagination-page 的 `{data,currentPage,total,totalPage}`。
+（Naming、路由/OpenAPI、Response format、BindForm、cascade、新增模块 checklist → `mod/AGENTS.md`。）
 
 ### Sensitive fields / security
 
@@ -182,27 +98,8 @@ token 为**不透明随机串**（crypto/rand 32 字节 hex），不含载荷，
 - `restkit.ProtectPayloadCrypto(prefixes ...string)` 按路径前缀对敏感路由启用报文加解密（写请求强制解密、响应强制加密），配合 `EnablePayloadCrypto` 的公钥下发端点使用。
 - 私钥配置 `crypto.rsaPrivateKey`（PKCS#8 PEM，支持 `${ENV}`）；留空自动生成临时密钥并告警——多实例部署必须配置统一私钥。协议：`X-Enc-Key = base64(RSA(base64(64B密钥材料)))`（内层 base64 因 jsencrypt 仅支持 ASCII 入参；WebCrypto 裸 64B 亦兼容）；加密信封 `{"body":"base64(IV(16)||AES-CBC-PKCS7(明文)||HMAC-SHA256(32))"}`。
 
-## Agent runtime (agent/)
+## 派生项目引用口径（go-frame 作为框架被复用时）
 
-eino ADK (`github.com/cloudwego/eino/adk`) based ReAct agent, exposed as `go-frame agent` REPL 子命令（cmd/agent.go）。
-
-```
-agent/runtime/model.go        NewChatModel — 按 llm.apiType 构造 openai / claude 模型
-agent/runtime/runner.go       NewRunner — ChatModelAgent + 中间件编排：
-                                filesystem 中间件（ls/read/write/edit/glob/grep/execute，经 windowsSafeBackend 包装：
-                                GlobInfo/GrepRaw 对不存在目录返回空、Execute 用 resolveShell 替代硬编码 /bin/sh）、
-                                skill 中间件（agent.skillsDir 存在时加载）、toolErrorSoftener（工具报错转为文本结果回给模型自纠，
-                                而非 NodeRunError 崩溃）、rag_search 工具按需注册
-agent/runtime/sessionstore/   会话历史 + perf 事件持久化（history.json / perf.json），session <id> 恢复、resume 恢复 checkpoint
-agent/runtime/mcp.go          MCP 外部工具接入：LoadMCPTools/CloseMCPClients，注册工具名加 "<服务器名>__" 前缀
-agent/tools/ragflow.go        RAGFlow 检索工具（HTTP API，Bearer 认证）
-```
-
-- Config keys all optional & degrade gracefully（`pkg/cli/configkey/agent.go`、`ragflow.go`、`mcp.go`）；新 agent 配置项也放这里，经 `bind.go` 绑定为 cobra flag。
-- **MCP 外部工具（`mcp.servers`）**：map 键 = 服务器名（map 结构无法绑 cobra flag，仅 config.yml 提供），每服务器可配 `transport`（stdio/sse/http）、`command/args/env`（stdio）、`url/headers`（sse/http）、`tools` 白名单（留空注册全部）、`timeoutSeconds`（单次调用超时，默认 60）。单个 server 连接失败记日志跳过，REPL 退出统一 `CloseMCPClients`。
-- 子命令注册走 `cli.AddChildCMD(AgentCMD())`（不依赖配置文件的用 `AddChildCMDWithoutConfig`，如 version）。
-- Windows 约束集中在 `windowsSafeBackend`/`resolveShell`，勿在工具层散落 `runtime.GOOS` 分支。
-
-## Adding a module
-
-Follow the Layout & Conventions above (model → dao → service → controller). Wire the controller's `Init` into `mod.go` `All()` and register in `main.go`；模块若有自己的权限数据，在 `mod.go` 加 `Init()` 注册 `tokenkit.SetLoader`，并在 `main.go` 中于 `AddActions` 之前调用。 Verify: `go build ./... && go vet ./... && gofmt -l . && go test ./...`.
+- 本文件与各子目录 AGENTS.md 是随仓库演进的规范文档；业务项目应把**自己要遵守的条目蒸馏进自己的 AGENTS.md**，不要整篇复制（会各自腐烂）。
+- 引用用 **go.work 相对口径**（如 `../../scaffold/go-frame/AGENTS.md`），勿按机器绝对路径深链——目录会迁移，绝对路径会静默失效（cssc-plm-server 踩过）。
+- 前端框架层 web-frame（独立仓库、嵌套克隆分发）自带 `web-frame/AGENTS.md` 随代码走，前后端规范以各自仓库文件为准。
