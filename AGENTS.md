@@ -8,12 +8,12 @@ Go scaffold for vibe-coding REST services (gin + viper + cobra + sqlx/squirrel +
 
 ## Current state (verified)
 
-- Build, vet and tests all green (verified 2026-11-02, after webkit-sample 前后端对齐改造: 权限不足 403 分档、userdao.List 返回 (list,total) 分页、mod/common 文件模块). The required verification for every change is:
+- Build, vet and tests all green (re-verified 2026-11-21；首次验证于 webkit-sample 前后端对齐改造后: 权限不足 403 分档、userdao.List 返回 (list,total) 分页、mod/common 文件模块). The required verification for every change is:
     ```
     go build ./... && go vet ./... && gofmt -l . && go test ./...
     ```
     Caveat: on a Windows checkout with `core.autocrlf=true`, `gofmt -l .` lists nearly every file because files are CRLF on disk (repo stores LF). `gofmt -d` shows content-identical diffs — treat that as clean; only real formatting diffs count.
-- Tests: pkg infra (`pkg/class`, `pkg/library/cmdkit`, `pkg/library/cryptokit`, `pkg/library/framekit`, `pkg/service/tokenkit`, `pkg/service/sqlkit`（免 DB 的 SQL 生成单测）, …) plus `agent/runtime/sessionstore` and `pkg/cli` (bind_agent_test); no `mod/` tests, no lint config, no CI.
+- Tests: pkg infra (`pkg/class`, `pkg/library/cmdkit`, `pkg/library/cryptokit`, `pkg/library/framekit`, `pkg/service/tokenkit`, `pkg/service/sqlkit`（免 DB 的 SQL 生成单测）, `pkg/service/restkit/context|middleware`（BindForm/中间件单测）, …) plus `agent/runtime`（含 mcp）与 `agent/runtime/sessionstore` and `pkg/cli` (bind_agent_test); no `mod/` tests, no lint config, no CI.
 - Module path `github.com/example/go-frame` and project name `go-frame` are placeholders; rename (go.mod module path + import prefixes, at minimum) before reuse.
 - Go toolchain: go 1.27.0 (go.mod `go 1.27.0`).
 - Business modules: `mod/user/`, `mod/common/`（文件上传/下载/列表/删除，存储在 project.dir 下 common/，路径校验在 service.safeRelPath）. Agent runtime lives outside `mod/` in `agent/` (infra-like, may not be imported by `mod/*`).
@@ -75,6 +75,11 @@ service:    business logic, TxArea, cross-dao assembly, panic(exception.New("...
 dao:        SQL only — parameterized Where("col=?", v), WhereJsonbPathEq, WithRecursiveRaw. Never fmt.Sprintf.
 model:      struct tags: db, json, pk, table, auto, logicDel, comment, default, validate.
 ```
+
+- `BindForm` 原生 `[]string` 字段按**重复键**绑定（2026-11-19，此前原生切片不在 binders 表内，绑出 nil →
+  required 误报，如 `/work_item/del` 的 `ids`）：form/query 合并取全部值、过滤空串项，路由 Param 单值兜底；
+  单测见 context_test.go 的 TestBindStructStringSlice*。JSON body 的 `[]string` 走 ShouldBindJSON 整体绑定
+  （body 优先于 query）；嵌套对象数组等复杂结构仍需前端显式 `Content-Type: application/json`。
 
 **Forbidden**: controller→dao direct call, dao business logic, service touching `*context.Context`, model with HTTP tags, `pkg/*` importing `mod/*`.
 
@@ -165,6 +170,7 @@ token 为**不透明随机串**（crypto/rand 32 字节 hex），不含载荷，
 
 - `Pwd` and similar must be `json:"-"`.
 - Passwords use bcrypt (`cryptokit.HashPwd`/`CheckPwd`); legacy MD5 hashes are lazily upgraded to bcrypt on successful login (`cryptokit.NeedUpgrade`). Never write new MD5 password code.
+- 密码强度规则集中在 `cryptokit.PwdError`：≥8 字符（按 rune 计）且大写/小写/数字/特殊四类全含，非 ASCII 一律计入特殊符号，与前端 `[^A-Za-z0-9]` 口径一致——两边改一处必须同步另一处。
 - Never hardcode secrets/connection strings.
 - Delete operations must nullify unique fields (phone, username) to avoid dirty data.
 
@@ -172,6 +178,7 @@ token 为**不透明随机串**（crypto/rand 32 字节 hex），不含载荷，
 - Primitives in `cryptokit/rsa_aes.go`: `GenerateRSAKeyPair` / `RSADecrypt`（OAEP-SHA256 优先、回退 PKCS1v15，兼容 jsencrypt 与 WebCrypto 两类前端）/ `RSAEncrypt` / `AuthAESEncrypt|Decrypt`（AES-256-CBC+HMAC-SHA256 encrypt-then-MAC，密钥材料 64B = AESKey(32)+MACKey(32)）。
 - Middleware `restkit/middleware/payload_crypto.go`：`DecryptRequest()`（解密请求体重写 `Request.Body`，`BindForm` 无感知）、`EncryptResponse()`（缓冲响应体加密回 `{"body":...}` + `X-Enc-Payload` 头；panic 时回落明文错误信封）。挂载即强制，缺 `X-Enc-Key` 头直接拒绝；两者同挂共用同一把密钥。不适用于 SSE/文件下载。
 - `restkit.EnablePayloadCrypto(path ...string)` 注册公钥端点（默认 `GET /payload/publicKey`），须在 `Run()` 前调用一次。
+- `restkit.ProtectPayloadCrypto(prefixes ...string)` 按路径前缀对敏感路由启用报文加解密（写请求强制解密、响应强制加密），配合 `EnablePayloadCrypto` 的公钥下发端点使用。
 - 私钥配置 `crypto.rsaPrivateKey`（PKCS#8 PEM，支持 `${ENV}`）；留空自动生成临时密钥并告警——多实例部署必须配置统一私钥。协议：`X-Enc-Key = base64(RSA(base64(64B密钥材料)))`（内层 base64 因 jsencrypt 仅支持 ASCII 入参；WebCrypto 裸 64B 亦兼容）；加密信封 `{"body":"base64(IV(16)||AES-CBC-PKCS7(明文)||HMAC-SHA256(32))"}`。
 
 ## Agent runtime (agent/)
@@ -186,32 +193,15 @@ agent/runtime/runner.go       NewRunner — ChatModelAgent + 中间件编排：
                                 skill 中间件（agent.skillsDir 存在时加载）、toolErrorSoftener（工具报错转为文本结果回给模型自纠，
                                 而非 NodeRunError 崩溃）、rag_search 工具按需注册
 agent/runtime/sessionstore/   会话历史 + perf 事件持久化（history.json / perf.json），session <id> 恢复、resume 恢复 checkpoint
+agent/runtime/mcp.go          MCP 外部工具接入：LoadMCPTools/CloseMCPClients，注册工具名加 "<服务器名>__" 前缀
 agent/tools/ragflow.go        RAGFlow 检索工具（HTTP API，Bearer 认证）
 ```
 
-- Config keys all optional & degrade gracefully（`pkg/cli/configkey/agent.go`、`ragflow.go`）；新 agent 配置项也放这里，经 `bind.go` 绑定为 cobra flag。
+- Config keys all optional & degrade gracefully（`pkg/cli/configkey/agent.go`、`ragflow.go`、`mcp.go`）；新 agent 配置项也放这里，经 `bind.go` 绑定为 cobra flag。
+- **MCP 外部工具（`mcp.servers`）**：map 键 = 服务器名（map 结构无法绑 cobra flag，仅 config.yml 提供），每服务器可配 `transport`（stdio/sse/http）、`command/args/env`（stdio）、`url/headers`（sse/http）、`tools` 白名单（留空注册全部）、`timeoutSeconds`（单次调用超时，默认 60）。单个 server 连接失败记日志跳过，REPL 退出统一 `CloseMCPClients`。
 - 子命令注册走 `cli.AddChildCMD(AgentCMD())`（不依赖配置文件的用 `AddChildCMDWithoutConfig`，如 version）。
 - Windows 约束集中在 `windowsSafeBackend`/`resolveShell`，勿在工具层散落 `runtime.GOOS` 分支。
 
 ## Adding a module
 
 Follow the Layout & Conventions above (model → dao → service → controller). Wire the controller's `Init` into `mod.go` `All()` and register in `main.go`；模块若有自己的权限数据，在 `mod.go` 加 `Init()` 注册 `tokenkit.SetLoader`，并在 `main.go` 中于 `AddActions` 之前调用。 Verify: `go build ./... && go vet ./... && gofmt -l . && go test ./...`.
-
-## Agent Rules
-
-### Core Rules
-
-- Always re-read the target file immediately before making any edit. Never rely on previously cached or summarized content when modifying code.
-- Make only the minimal changes explicitly requested. Do not refactor, optimize, or modify unrelated code.
-- Follow existing project conventions for naming, formatting, and architecture.
-
-### PowerShell Encoding Rules
-
-- Save all `.ps1` scripts as **UTF-8 with BOM**.
-- Write Go source files (.go) as **UTF-8 without BOM** — `[System.IO.File]::WriteAllText($path, $content, [System.Text.UTF8Encoding]::new($false))`.
-- Never use `Set-Content` or `Out-File` for .go files — they may emit UTF-16 or BOM-mangled output.
-- When reading .go files into variables for editing, use `Get-Content -Raw -Encoding UTF8`.
-- Include `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8` at the top of every .ps1 script.
-- **Inline commands** (bash tool): every command that produces text output must start with `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8;` — a new PowerShell process defaults to gb2312 (CP936), which garbles UTF-8-decoded output.
-- Prefer `pwsh`; if using `powershell.exe`, prepend UTF-8 encoding via `-Command`.
-- Use `Out-File -Append -Encoding UTF8` instead of `>>` redirection.
