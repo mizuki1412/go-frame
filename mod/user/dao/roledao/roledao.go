@@ -27,7 +27,8 @@ func (dao Dao) FindByName(name string) *model.Role {
 	return dao.Select().Where("name=?", name).One()
 }
 
-// List 列出全部普通角色（id>0 排除 id=0 的内置超级管理员角色）。
+// List 列出全部角色（含 id=0 内置超管角色，角色管理页只读展示；PLM 2026-11-10：
+// 固定初始角色「系统管理员」需要在角色管理页可见，原实现 id>0 隐藏了该角色）。
 func (dao Dao) List() []*model.Role {
-	return dao.Select().Where("id>0").OrderBy("id").List()
+	return dao.Select().OrderBy("id").List()
 }

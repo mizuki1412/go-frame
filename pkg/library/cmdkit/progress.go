@@ -43,8 +43,9 @@ type job struct {
 	label     string
 	begin     time.Time
 	done      int64
-	total     int64 // >0 渲染进度条
-	showCount bool  // 无总数时显示累计条数
+	total     int64  // >0 渲染进度条
+	showCount bool   // 无总数时显示累计条数
+	note      string // 附加标注（如 "复用 59"），渲染为 "（…）" 跟在计数后
 }
 
 // NewProgressBar 创建进度条；w 非字符设备时全局禁用（重定向不产生控制符），
@@ -97,6 +98,21 @@ func (r *ProgressBar) Add(n int64) {
 		return
 	}
 	r.job.done += n
+	r.draw(true)
+}
+
+// Note 更新当前阶段的附加标注（如 "复用 59"），渲染为 "（…）" 跟在计数后；空串清除。
+// 无阶段时静默忽略；标注不变时不重绘。并发安全。
+func (r *ProgressBar) Note(note string) {
+	if !r.enabled {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.job.label == "" || r.job.note == note {
+		return
+	}
+	r.job.note = note
 	r.draw(true)
 }
 
@@ -209,12 +225,20 @@ func (r *ProgressBar) render() string {
 	elapsed := formatElapsed(time.Since(j.begin))
 	switch {
 	case j.total > 0:
-		return fmt.Sprintf("%s  %s %d/%d  已用 %s", j.label, renderBar(j.done, j.total), j.done, j.total, elapsed)
+		return fmt.Sprintf("%s  %s %d/%d%s  已用 %s", j.label, renderBar(j.done, j.total), j.done, j.total, noteSuffix(j.note), elapsed)
 	case j.showCount:
-		return fmt.Sprintf("%s  %s %d 条  已用 %s", j.label, r.frame(), j.done, elapsed)
+		return fmt.Sprintf("%s  %s %d 条%s  已用 %s", j.label, r.frame(), j.done, noteSuffix(j.note), elapsed)
 	default:
 		return fmt.Sprintf("%s  %s  已用 %s", j.label, r.frame(), elapsed)
 	}
+}
+
+// noteSuffix 阶段标注的后缀形态（"（复用 3）"），空标注为空串。
+func noteSuffix(note string) string {
+	if note == "" {
+		return ""
+	}
+	return "（" + note + "）"
 }
 
 // frame 当前转轮帧并前进一格，持锁调用。

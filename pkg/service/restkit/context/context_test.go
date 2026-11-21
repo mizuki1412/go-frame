@@ -143,6 +143,57 @@ func TestMaskHelpers(t *testing.T) {
 	}
 }
 
+type bindSliceReq struct {
+	Ids []string `json:"ids" validate:"required,min=1"`
+}
+
+// 原生 []string 重复键绑定：form 与 query 的重复键合并为切片并过滤空串项。
+// 修复前原生切片不在 binders 表内，重复键绑出 nil → required 误报
+// （/xxx/del 的 ids 参数联调踩坑）。
+func TestBindStructStringSliceRepeatKeys(t *testing.T) {
+	ctx := newTestContext(t, "POST", "/x", "ids=a&ids=&ids=b", "application/x-www-form-urlencoded")
+	bean := &bindSliceReq{}
+	ctx.bindStruct(bean)
+	if len(bean.Ids) != 2 || bean.Ids[0] != "a" || bean.Ids[1] != "b" {
+		t.Errorf("form 重复键应绑定并过滤空串, got %v", bean.Ids)
+	}
+	ctx2 := newTestContext(t, "GET", "/x?ids=q1&ids=q2", "", "")
+	bean2 := &bindSliceReq{}
+	ctx2.bindStruct(bean2)
+	if len(bean2.Ids) != 2 || bean2.Ids[0] != "q1" || bean2.Ids[1] != "q2" {
+		t.Errorf("query 重复键应绑定, got %v", bean2.Ids)
+	}
+}
+
+// JSON body 的 []string 整体绑定，且 body 优先于 query 重复键（与其余字段口径一致）。
+func TestBindStructStringSliceJson(t *testing.T) {
+	ctx := newTestContext(t, "POST", "/x?ids=q1", `{"ids":["b1","b2"]}`, "application/json")
+	bean := &bindSliceReq{}
+	ctx.bindStruct(bean)
+	if len(bean.Ids) != 2 || bean.Ids[0] != "b1" || bean.Ids[1] != "b2" {
+		t.Errorf("JSON 数组应绑定且 body 优先, got %v", bean.Ids)
+	}
+}
+
+// 批量删除接口的 required 校验：ids 完全缺失时 panic 出固定文案（前端按此回显）。
+func TestBindFormSliceRequired(t *testing.T) {
+	ctx := newTestContext(t, "POST", "/x", "", "application/x-www-form-urlencoded")
+	defer func() {
+		r := recover()
+		if r == nil {
+			t.Fatal("缺 ids 应 panic")
+		}
+		ex, ok := r.(exception.Exception)
+		if !ok {
+			t.Fatalf("应 panic 出 Exception, got %T", r)
+		}
+		if !strings.Contains(ex.Msg, "validation failed: ids, need required") {
+			t.Errorf("错误文案不符, got %q", ex.Msg)
+		}
+	}()
+	ctx.BindForm(&bindSliceReq{})
+}
+
 // 截断落在多字节字符中间时不应产生非法 UTF-8（中文参数日志常见）。
 func TestTruncateLogBodyValidUTF8(t *testing.T) {
 	s := strings.Repeat("中", 600) // 1800 字节，超过 1024

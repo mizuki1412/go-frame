@@ -149,6 +149,35 @@ type binderFunc func(fieldV reflect.Value, val string, keyExist bool, field refl
 // classFileType multipart 文件字段类型，包级缓存避免热路径反复 reflect.TypeOf 构造零值
 var classFileType = reflect.TypeOf(class.File{})
 
+// stringSliceType 原生 []string 字段类型，包级缓存供 bindStruct 特判（重复键绑定）
+var stringSliceType = reflect.TypeOf([]string(nil))
+
+// bindStringSlice 原生 []string 的重复键绑定：POST form 与 query 合并取全部值
+// （PostFormArray 只读请求体、QueryArray 只读 query、路由 Param 恒单值兜底）。
+// binders 表的单值签名拿不到多值，故原生切片走独立分支；空串过滤——
+// skipNulls/清空控件可能带出空值项，保留会让 required 校验被 [""] 骗过。
+func (ctx *Context) bindStringSlice(key string) ([]string, bool) {
+	vals := ctx.Proxy.PostFormArray(key)
+	if len(vals) == 0 {
+		vals = ctx.Proxy.QueryArray(key)
+	}
+	var kept []string
+	for _, v := range vals {
+		if v != "" {
+			kept = append(kept, v)
+		}
+	}
+	if len(kept) == 0 {
+		for _, p := range ctx.Proxy.Params {
+			if p.Key == key {
+				return []string{p.Value}, true
+			}
+		}
+		return nil, false
+	}
+	return kept, true
+}
+
 // binders A5: 类型 → binder 函数的 map 替代冗长的 type switch，
 // 新增类型只需追加一行注册，bindStruct 主体保持简洁。
 // key 直接用 reflect.Type（可比较），避免逐字段生成类型名字符串；
@@ -333,6 +362,18 @@ func (ctx *Context) bindStruct(bean any) string {
 				if logBody {
 					pairs = append(pairs, key+"="+maskValue(key, file.Filename))
 				}
+			}
+			continue
+		}
+		// 原生 []string 特判：重复键绑定（binders 表为单值签名，无法承载多值）。
+		// json 请求同样执行（query 重复键生效），body 出现同名字段时由 ShouldBindJSON 覆盖。
+		if field.Type == stringSliceType {
+			vals, exist := ctx.bindStringSlice(key)
+			if exist {
+				fieldV.Set(reflect.ValueOf(vals))
+			}
+			if logBody && exist {
+				pairs = append(pairs, key+"="+maskValue(key, strings.Join(vals, ",")))
 			}
 			continue
 		}

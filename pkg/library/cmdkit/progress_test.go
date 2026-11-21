@@ -129,6 +129,38 @@ func TestStageSetRendersBar(t *testing.T) {
 	}
 }
 
+// TestNoteRendersSuffix Note 渲染为 "（…）" 跟在计数后；重复同值不重绘，空串清除。
+func TestNoteRendersSuffix(t *testing.T) {
+	var w testWriter
+	r := newTestProgressBar(&w)
+	defer r.Close()
+	r.StageSet("扫描", 780)
+	r.Add(746)
+	r.Note("复用 746")
+	frame := r.Display()
+	for _, want := range []string{"746/780", "（复用 746）"} {
+		if !strings.Contains(frame, want) {
+			t.Fatalf("进度帧应包含 %q，实际 %q", want, frame)
+		}
+	}
+	r.Note("复用 746") // 同值静默：不发起新帧
+	r.Note("")       // 空串清除
+	if got := r.Display(); strings.Contains(got, "复用") {
+		t.Fatalf("空串应清除标注，实际 %q", got)
+	}
+}
+
+// TestNoteWithoutStageIgnored 无阶段时 Note 静默忽略。
+func TestNoteWithoutStageIgnored(t *testing.T) {
+	var w testWriter
+	r := newTestProgressBar(&w)
+	defer r.Close()
+	r.Note("复用 3")
+	if got := w.String(); got != "" {
+		t.Fatalf("无阶段时不应输出，实际 %q", got)
+	}
+}
+
 // TestAddWithoutStageIgnored 无进行中阶段时 Add 静默忽略，不 panic、不产生输出。
 func TestAddWithoutStageIgnored(t *testing.T) {
 	var w testWriter
