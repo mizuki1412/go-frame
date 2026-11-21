@@ -1,0 +1,26 @@
+# agent/AGENTS.md — eino-ADK agent 运行时
+
+eino ADK (`github.com/cloudwego/eino/adk`) based ReAct agent, exposed as `go-frame agent` REPL 子命令（cmd/agent.go）。
+
+**边界**：agent runtime lives outside `mod/` in `agent/`（infra-like，**不可被 `mod/*` import**）。
+
+## 结构
+
+```
+agent/runtime/model.go        NewChatModel — 按 llm.apiType 构造 openai / claude 模型
+agent/runtime/runner.go       NewRunner — ChatModelAgent + 中间件编排：
+                                filesystem 中间件（ls/read/write/edit/glob/grep/execute，经 windowsSafeBackend 包装：
+                                GlobInfo/GrepRaw 对不存在目录返回空、Execute 用 resolveShell 替代硬编码 /bin/sh）、
+                                skill 中间件（agent.skillsDir 存在时加载）、toolErrorSoftener（工具报错转为文本结果回给模型自纠，
+                                而非 NodeRunError 崩溃）、rag_search 工具按需注册
+agent/runtime/sessionstore/   会话历史 + perf 事件持久化（history.json / perf.json），session <id> 恢复、resume 恢复 checkpoint
+agent/runtime/mcp.go          MCP 外部工具接入：LoadMCPTools/CloseMCPClients，注册工具名加 "<服务器名>__" 前缀
+agent/tools/ragflow.go        RAGFlow 检索工具（HTTP API，Bearer 认证）
+```
+
+## 约定
+
+- Config keys all optional & degrade gracefully（`pkg/cli/configkey/agent.go`、`ragflow.go`、`mcp.go`）；新 agent 配置项也放这里，经 `bind.go` 绑定为 cobra flag。
+- **MCP 外部工具（`mcp.servers`）**：map 键 = 服务器名（map 结构无法绑 cobra flag，仅 config.yml 提供），每服务器可配 `transport`（stdio/sse/http）、`command/args/env`（stdio）、`url/headers`（sse/http）、`tools` 白名单（留空注册全部）、`timeoutSeconds`（单次调用超时，默认 60）。单个 server 连接失败记日志跳过，REPL 退出统一 `CloseMCPClients`。
+- 子命令注册走 `cli.AddChildCMD(AgentCMD())`（不依赖配置文件的用 `AddChildCMDWithoutConfig`，如 version）。
+- Windows 约束集中在 `windowsSafeBackend`/`resolveShell`，勿在工具层散落 `runtime.GOOS` 分支。
