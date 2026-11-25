@@ -17,3 +17,21 @@
 
 - `db.sslMode`（PG/Kingbase sslmode：disable/require/verify-ca/verify-full，默认 disable；MySQL DSN 固定 utf8mb4，loc 取 timekit 时区）。**建连超时默认值**：mysql DSN 自动追加 `timeout=10s`、PG/Kingbase 追加 `connect_timeout=10`，避免主机不可达/半开链路时无限阻塞在拨号上；params 显式配了同名 `timeout` 则不追加默认值。
 - `DataSourceParam.Params`（json `params`）为 mysql 参数，追加到 DSN、go-sql-driver 在每个新连接上 SET 生效（如 `sql_mode` 放宽零日期写入、`lock_wait_timeout` 压 MDL 等锁时长，2026-10 datax 引入）。值分两类处理：驱动级参数（`timeout`/`readTimeout`/`writeTimeout`/`interpolateParams` 等，见 `driverLevelMysqlParam` 表）由 go-sql-driver 自己解析，值是 Go 形态（`5m`、`true`），**不经引号包裹**；其余为系统变量，按 SQL 值语义由 `quoteParamSQLValue` 归一：字符串型自动补单引号（驱动把参数原样拼成 `SET <key> = <value>`，漏引号时含逗号的值会 1064、建连即 panic），数字与 true/false/on/off/default/null 原样保留，已带单引号的值不再处理。
+- **注意 `DefaultDataSource()` 不读 `db.params`**：它只从固定 configkey 读 driver/host/port/user/pwd/name/maxOpen/maxIdle/maxLife/sslMode，`Params` 恒为空。要让某个查询用上 `interpolateParams` 等驱动级参数，须自行 `sqlkit.NewDataSource(DataSourceParam{..., Params: map[string]string{...}})` 构造数据源再传给 `sqlkit.New[T](ds)`（见下节 Doris 场景）。
+
+## Apache Doris：PREPARE 限制与 interpolateParams（2026-11-25 ais-data-go 踩坑）
+
+- 现象：Doris 走 MySQL 协议时，`Dao.QueryRaw` 带 `?` 参数的语句若含 `UNION ALL`（或 Doris 认定的非简单 SelectStmt），在 **prepare 阶段**即报错 `Error 1105 (HY000): errCode = 2, detailMessage = Only support prepare SelectStmt or NativeInsertStmt`——单条简单 SELECT 能 prepare，UNION ALL 不行。根因是 go-sql-driver 默认用服务端 prepare（`COM_STMT_PREPARE`），而 Doris 的 prepare 只接受单条 SelectStmt/NativeInsertStmt。
+- 解法：给数据源加 **`interpolateParams=true`**。go-sql-driver 收到该参数后改走客户端内插——`interpolateParams()` 把 `?` 按 SQL 字面量安全转义后拼进 SQL，再以文本协议 `comQuery` 直接发送，**不发送 PREPARE**，从而绕过该限制（等价 JDBC 的 `useServerPrepStmts=false`）。值转义由驱动保证，**不要手工拼字符串拼参数值**（引号/反斜杠/注入风险）。
+- 用法（go-frame 的 `DefaultDataSource` 读不到 `db.params`，须自建数据源）：
+  ```go
+  ds := sqlkit.NewDataSource(sqlkit.DataSourceParam{
+      Driver: configkit.GetString(configkey.DBDriver), Host: configkit.GetString(configkey.DBHost),
+      Port: configkit.GetString(configkey.DBPort), User: configkit.GetString(configkey.DBUser),
+      Pwd: configkit.GetString(configkey.DBPwd), Name: configkit.GetString(configkey.DBName),
+      MaxOpen: 8, MaxIdle: 2,
+      Params: map[string]string{"interpolateParams": "true"},
+  })
+  dao := sqlkit.New[SomeModel](ds) // SomeModel 须带 db/table tag
+  ```
+- 适用面：不止 UNION ALL——Doris 上任何服务端 prepare 受限的语句（部分 DDL、多语句组合等）都可用该参数走文本协议规避。`interpolateParams=true` 对普通参数化查询也安全（驱动转义），可按需对整库开启；但注意它**不支持 unsafe collation**（如 gbk，驱动建连即拒绝），utf8mb4 无此问题。
