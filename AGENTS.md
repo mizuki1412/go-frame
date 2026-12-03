@@ -59,7 +59,7 @@ AGENTS.md 标准支持层级发现（就近生效）：改某子目录代码时�
 
 - Every key is a `const` in `pkg/cli/configkey/*.go`, bound as cobra flag in `pkg/cli/bind.go`, read via `configkit.GetString/GetInt/GetBool(key, default...)` — never read viper directly. 新增 kit/配置键的接线清单见 `pkg/AGENTS.md`。
 - Defaults: `:10000` for REST server; `/v3/api-docs` serves the OpenAPI JSON (no bundled UI). REST 另有 `rest.requestBodySize`（请求体上限 MB，默认 32，0 不限制，经 `middleware.MaxBody` 接线）与 `rest.logRequestBody`（请求参数 info 级日志开关，默认 true，pwd/password/passwd 自动掩码）。
-- DB 另有 `db.sslMode`（PG/Kingbase sslmode：disable/require/verify-ca/verify-full，默认 disable）。DSN 构建细节（utf8mb4/loc、建连超时默认值）与 `DataSourceParam.Params` 的值分类/引号语义见 `pkg/service/sqlkit/AGENTS.md`。
+- DB 另有 `db.sslMode`（PG/Kingbase sslmode：disable/require/verify-ca/verify-full，默认 disable）。DSN 构建细节（utf8mb4/loc、建连超时默认值）、`DataSourceParam.Params` 的值分类/引号语义，以及 **Apache Doris 的 PREPARE 限制与 `interpolateParams` 解法**（UNION ALL 等语句 prepare 报 `Only support prepare SelectStmt`）见 `pkg/service/sqlkit/AGENTS.md`。
 - Config file: `config.yaml` in working dir, override with `-c/--config`.
 - Env placeholders: after `ReadInConfig`, `loadConfig` expands `${ENV_NAME}` in string config values to `os.Getenv(ENV_NAME)`; unset vars expand to empty string (2026-09-19, VERSION 20260919).
 - Key families (each in its own `configkey/*.go`): rest/db/token/redis/... plus the agent stack:
