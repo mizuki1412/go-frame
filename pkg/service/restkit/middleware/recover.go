@@ -33,8 +33,11 @@ func Recover() router.Handler {
 					// 带代码位置信息
 					logkit.ErrorException(e, loc...)
 				} else {
-					msg = cast.ToString(err)
-					logkit.ErrorException(exception.New(msg, 3), loc...)
+					// 非业务异常（runtime error/第三方库 panic）：原文只进日志，响应给通用错误，
+					// 避免把内部实现细节（SQL 文本、文件路径、类型断言信息）回给客户端。
+					// 业务提示一律用 panic(exception.New(...))，不受影响。
+					msg = "系统内部错误"
+					logkit.ErrorException(exception.New(cast.ToString(err), 3), loc...)
 				}
 				if !ctx.Proxy.Writer.Written() {
 					if code == exception.CodeNone || code == context.ResultErr {

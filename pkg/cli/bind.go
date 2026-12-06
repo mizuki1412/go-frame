@@ -84,6 +84,7 @@ func bindDefaultFlags(cmd *cobra.Command) {
 	cmd.PersistentFlags().Int(configkey.RestRequestBodySize, 32, "限制request最大，单位MB，0不限制")
 	cmd.PersistentFlags().Bool(configkey.RestLogRequestBody, true, "打印请求参数(info级，密码等敏感字段掩码)")
 	cmd.PersistentFlags().String(configkey.RestTrustedProxies, "", "受信代理CIDR列表，逗号分隔；空则不信任任何代理头")
+	cmd.PersistentFlags().String(configkey.RestCorsAllowOrigins, "", "跨域Origin白名单，逗号分隔（如 https://admin.example.com）；空=仅同主机")
 	cmd.PersistentFlags().Bool(configkey.RestPPROF, false, "开启pprof, /debug/pprof")
 
 	cmd.PersistentFlags().Int(configkey.RestReadTimeout, 60, "读完整请求(含body)超时/秒，0不限制")

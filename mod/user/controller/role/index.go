@@ -18,7 +18,9 @@ func Init(router *router.Router) {
 		openapi.Response([]*model.Role{}))
 	r.Post("/create", CreateRole).Api(openapi.Tag(tag), openapi.Summary("role新增"), openapi.ReqBody(createParams{}))
 	r.Post("/update", UpdateRole).Api(openapi.Tag(tag), openapi.Summary("role修改"), openapi.ReqBody(updateParams{}))
-	r.Get("/del", DeleteRole).Api(openapi.Tag(tag), openapi.Summary("role删除"), openapi.ReqParam(delParams{}))
+	// 删除是状态变更操作，GET → POST（GET 易被预取/缓存/日志采集误触发，且参数走 URL）。
+	// BindForm 合并 PostForm/Query/Param，原有 query 传参方式依然兼容
+	r.Post("/del", DeleteRole).Api(openapi.Tag(tag), openapi.Summary("role删除"), openapi.ReqParam(delParams{}))
 	r.Post("/listRolesWithUser", ListRolesWithUser).Api(openapi.Tag(tag),
 		openapi.Summary("列出所有角色，附带所属users"),
 		openapi.ReqParam(listByRoleParams{}), openapi.Response([]*model.Role{}))

@@ -2,6 +2,17 @@
 
 **红线：`pkg/*` 禁止 import `mod/*`**（依赖方向只能 mod→pkg）。各 kit 的一句话职责见根 AGENTS.md 的 Layout 地图；深度规范就近取：`pkg/service/sqlkit/AGENTS.md`、`pkg/service/tokenkit/AGENTS.md`。
 
+## 安全与通用助手（2026-12-06 从 plm-server 上移，业务项目直接用）
+
+| 组件 | 位置 | 用途 |
+| --- | --- | --- |
+| `middleware.CsrfGuard(exemptPaths...)` | `pkg/service/restkit/middleware/csrf.go` | 写请求必须带 `Authorization` 头（只带 cookie 的写请求 401），防 CSRF；豁免路径精确匹配 |
+| `middleware.PathGuard(rules, fallback, hasPerm)` + `NumericHasPerm` | `pkg/service/restkit/middleware/pathguard.go` | 业务无关的精确路径守卫机制：显式规则表 + 兜底判定；业务只提供权限码表与判定函数 |
+| `router.RouteAuthInfos/UnprotectedRoutes` + `RegisterAuthName` | `pkg/service/restkit/router/auth_audit.go` | 注册期记录每条路由的鉴权中间件（AuthLogin/AuthPerm/AuthRole/AuthDept 自动识别），可写启动/单测断言「没有裸奔路由」 |
+| `tokenkit.Ref/ResolveRef` | `pkg/service/tokenkit/token.go` | 会话引用（token 摘要）与反查；在线会话接口不下发明文 token，踢人按引用操作 |
+| `sqlkit.NormalizePage/NormalizePageMax` + `EscapeLike` | `pkg/service/sqlkit/utils.go` | 分页兜底（page/size<=0 防 panic、单页封顶）与 LIKE 元字符转义 |
+| `stringkit.MaskMiddle/MaskPhone/MaskEmail` | `pkg/library/stringkit/mask.go` | 列表批量出口的通用脱敏助手 |
+
 ## 新增 kit / 配置键家族接线清单
 
 1. 配置键 const 放 `pkg/cli/configkey/<family>.go`（每个键族一个文件）。

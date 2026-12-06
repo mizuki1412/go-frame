@@ -48,13 +48,13 @@ func KickoutUser(ctx *context.Context) {
 }
 
 type kickoutTokenParams struct {
-	Token string `validate:"required" comment:"被剔出的会话 token"`
+	Id string `validate:"required" comment:"被剔出的会话引用（在线列表返回的 id，不是原始 token）"`
 }
 
-// KickoutToken 强制下线单个会话。
+// KickoutToken 强制下线单个会话（按在线列表返回的会话引用）。
 func KickoutToken(ctx *context.Context) {
 	params := kickoutTokenParams{}
 	ctx.BindForm(&params)
-	service.KickoutToken(params.Token)
+	service.KickoutToken(params.Id)
 	ctx.JsonSuccess()
 }

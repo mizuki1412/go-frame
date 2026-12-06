@@ -4,6 +4,7 @@ import (
 	"context"
 	"reflect"
 	"regexp"
+	"strings"
 
 	"github.com/example/go-frame/pkg/class"
 	"github.com/example/go-frame/pkg/class/constraints"
@@ -92,3 +93,41 @@ func insertBatchChunkSize(cols int) int {
 	}
 	return n
 }
+
+// 分页归一化默认口径：未传每页条数按 DefaultPageSize，单页封顶 DefaultMaxPageSize。
+// Page/PageCtx 对 page/size<=0 直接 panic，handler 里应先经 NormalizePage 兜底。
+const (
+	DefaultPageSize    uint64 = 10
+	DefaultMaxPageSize uint64 = 2000
+)
+
+// NormalizePage 分页参数兜底：page 0 → 1，size 0 → DefaultPageSize，size 超过上限按上限截断。
+func NormalizePage(page, size uint64) (uint64, uint64) {
+	return NormalizePageMax(page, size, DefaultMaxPageSize)
+}
+
+// NormalizePageMax 同 NormalizePage，但由调用方指定单页上限（<=0 时回落到 DefaultMaxPageSize）。
+func NormalizePageMax(page, size, maxSize uint64) (uint64, uint64) {
+	if maxSize == 0 {
+		maxSize = DefaultMaxPageSize
+	}
+	if page == 0 {
+		page = 1
+	}
+	if size == 0 {
+		size = DefaultPageSize
+	}
+	if size > maxSize {
+		size = maxSize
+	}
+	return page, size
+}
+
+// likeEscaper LIKE 通配符转义：默认转义符为反斜杠（MySQL、PostgreSQL 的 LIKE 均如此）。
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+// EscapeLike 转义用户输入里的 LIKE 元字符（% _ \），配合 "... LIKE ?" 参数绑定使用：
+// 值仍是绑定参数（不构成注入），转义只为了让 % / _ 按字面匹配，
+// 避免传入 "%" 匹配全表、传入 "_" 造成误匹配。调用方自行在前后拼接通配符：
+// "%"+EscapeLike(keyword)+"%"。
+func EscapeLike(s string) string { return likeEscaper.Replace(s) }

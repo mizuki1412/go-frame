@@ -31,3 +31,8 @@ const RestIdleTimeout = "rest.idleTimeout"
 // RestTrustedProxies 受信代理 CIDR 列表，逗号分隔；空则不信任任何代理头。
 // 仅在反向代理后部署且需要取真实客户端 IP 时配置（如 "10.0.0.0/8"）
 const RestTrustedProxies = "rest.trustedProxies"
+
+// RestCorsAllowOrigins 跨域 Origin 白名单，逗号分隔的完整 Origin（scheme://host[:port]）。
+// 为空时只放行与请求 Host 同主机的 Origin；前后端跨站部署（如 admin.example.com 调
+// api.example.com）必须显式列出，否则浏览器会拦下跨域请求。
+const RestCorsAllowOrigins = "rest.corsAllowOrigins"

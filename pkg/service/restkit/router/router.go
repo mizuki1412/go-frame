@@ -17,6 +17,9 @@ type Router struct {
 	// .Api() 需对全部 Builder 同步应用 Functional Options，否则 GET 缺失元数据。
 	// 每次新路由注册（Get/Post/Put/Delete/GetPost）开始时重置。
 	openapiMulti []*openapi.Builder
+	// 鉴权审计：注册期记录本 Group 继承的鉴权中间件名与每条路由的快照（只读用途，不改运行时行为）。
+	registry  *routeRegistry
+	authNames []string
 }
 type Handler func(ctx *context.Context)
 
@@ -43,12 +46,21 @@ func handlerTrans(handlers ...Handler) []gin.HandlerFunc {
 }
 
 func (router *Router) Group(path string, handlers ...Handler) *Router {
+	// 确保父级注册表已建立，子分组共享同一个注册表（审计快照集中收集）
+	parentReg := router.reg()
 	r0 := &Router{
 		Proxy:      router.Proxy,
 		ProxyGroup: router.ProxyGroup.Group(path),
 		Openapi:    router.Openapi,
+		registry:   parentReg,
+		authNames:  append([]string{}, router.authNames...),
 	}
 	if len(handlers) > 0 {
+		for _, h := range handlers {
+			if isAuthHandler(h) {
+				r0.authNames = append(r0.authNames, handlerName(h))
+			}
+		}
 		r0.Use(handlers...)
 	}
 	return r0
@@ -56,6 +68,9 @@ func (router *Router) Group(path string, handlers ...Handler) *Router {
 
 func (router *Router) Use(handlers ...Handler) *Router {
 	for _, v := range handlers {
+		if isAuthHandler(v) {
+			router.authNames = append(router.authNames, handlerName(v))
+		}
 		router.ProxyGroup.Use(handlerTransOne(v))
 	}
 	return router
@@ -64,26 +79,31 @@ func (router *Router) Use(handlers ...Handler) *Router {
 // Post 此处handle不能当成是use
 func (router *Router) Post(path string, handlers ...Handler) *Router {
 	router.ProxyGroup.POST(path, handlerTrans(handlers...)...)
+	router.record("POST", path)
 	router.resetAndBuild(path, "post")
 	return router
 }
 func (router *Router) Get(path string, handlers ...Handler) *Router {
 	router.ProxyGroup.GET(path, handlerTrans(handlers...)...)
+	router.record("GET", path)
 	router.resetAndBuild(path, "get")
 	return router
 }
 func (router *Router) Put(path string, handlers ...Handler) *Router {
 	router.ProxyGroup.PUT(path, handlerTrans(handlers...)...)
+	router.record("PUT", path)
 	router.resetAndBuild(path, "put")
 	return router
 }
 func (router *Router) Delete(path string, handlers ...Handler) *Router {
 	router.ProxyGroup.DELETE(path, handlerTrans(handlers...)...)
+	router.record("DELETE", path)
 	router.resetAndBuild(path, "delete")
 	return router
 }
 func (router *Router) getIgnoreOpenapi(path string, handlers ...Handler) *Router {
 	router.ProxyGroup.GET(path, handlerTrans(handlers...)...)
+	router.record("GET", path)
 	return router
 }
 
@@ -93,6 +113,8 @@ func (router *Router) GetPost(path string, handlers ...Handler) *Router {
 	h := handlerTrans(handlers...)
 	router.ProxyGroup.GET(path, h...)
 	router.ProxyGroup.POST(path, h...)
+	router.record("GET", path)
+	router.record("POST", path)
 	// 重置 multi，连续追加 get 与 post 两个 Builder
 	router.openapiMulti = router.openapiMulti[:0]
 	router.appendBuilder(path, "get")
