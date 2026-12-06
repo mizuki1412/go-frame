@@ -43,3 +43,9 @@ const MineruImageParse = "mineru.imageParse"
 // 分散到不同节点的并发槽（整本解析时一个文件只占 1 个槽，大文件收尾阶段其余节点会空转）。
 // 首片仍单独先跑，负责上传源文件；其余分片靠 sha256 秒传预检复用服务端源缓存
 const MineruPdfChunkConcurrency = "mineru.pdfChunkConcurrency"
+
+// MineruProbeIntervalSeconds 被摘除节点的后台探活间隔秒数（默认 30，0=关闭后台探活）。
+// 节点因传输层故障或 5xx 被摘除后，批量运行期间按此间隔轮询 GET /v1/health，
+// 恢复即重新接入并唤醒等待中的分派；关闭后台探活时，仅在全池摘除或全池试尽时才被动探活，
+// 其余节点仍健康期间被摘除节点会一直空闲
+const MineruProbeIntervalSeconds = "mineru.probeIntervalSeconds"

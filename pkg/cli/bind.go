@@ -181,6 +181,7 @@ func bindDefaultFlags(cmd *cobra.Command) {
 	cmd.PersistentFlags().Int(configkey.MineruPdfChunkPages, 200, "大 PDF 分片页数上限：超出按页范围拆成多个任务后合并，0=不拆分")
 	cmd.PersistentFlags().Int(configkey.MineruPdfChunkConcurrency, 2, "单个大 PDF 内部的分片并发度：除首片外其余分片同时派发，1=串行")
 	cmd.PersistentFlags().Bool(configkey.MineruImageParse, true, "Office 产物图片二次解析并合并回 markdown（仅 Office 源）")
+	cmd.PersistentFlags().Int(configkey.MineruProbeIntervalSeconds, 30, "被摘除节点的后台探活间隔秒数，0=关闭后台探活")
 }
 
 func bind(cmd *cobra.Command) {
