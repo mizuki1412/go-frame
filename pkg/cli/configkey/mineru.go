@@ -1,9 +1,9 @@
 package configkey
 
-// mineru.* MinerU 文档解析服务配置（V1 API，业务实现在主项目 mod/）
+// mineru.* MinerU 文档解析服务配置（V1 Tasks API 4.1+，业务实现在主项目 mineru/）
 
 // MineruBaseUrl MinerU 服务地址（如 http://127.0.0.1:8000）。
-// 留空则 mod 批量解析命令不可用
+// 留空则 mineru 批量解析命令不可用
 const MineruBaseUrl = "mineru.baseUrl"
 
 // MineruApiKey MinerU API Key（Bearer 认证，--api-key 启动鉴权时填写）；本地匿名部署留空
@@ -13,8 +13,12 @@ const MineruApiKey = "mineru.apiKey"
 // CPU 自建镜像只烘焙 basic 档模型，standard 会被服务端明确拒绝）
 const MineruTier = "mineru.tier"
 
-// MineruPollTimeoutSeconds 单文件解析轮询预算秒数：任务 queued/running 的最长等待，
-// 超时后本次放弃（服务端任务可能仍在跑，凭 job_id 可续查）；0 不限制（默认 1800）
+// MineruConcurrency 批量解析的客户端并发数（同时处理的文件数，默认 1）；
+// 应不大于服务端 --concurrency，超出部分会在服务端排队消耗轮询预算
+const MineruConcurrency = "mineru.concurrency"
+
+// MineruPollTimeoutSeconds 单文件解析轮询预算秒数：任务 waiting-file/pending/running 的最长等待，
+// 超时后本次放弃（服务端任务可能仍在跑，凭 task_id 可续查）；0 不限制（默认 1800）
 const MineruPollTimeoutSeconds = "mineru.pollTimeoutSeconds"
 
 // MineruRepair 是否启用参数表 OCR 串扰纠偏：解析完成后用 PDF 文本层（pdfium）交叉修复

@@ -174,10 +174,11 @@ func bindDefaultFlags(cmd *cobra.Command) {
 	cmd.PersistentFlags().Bool(configkey.RagflowKeyword, false, "是否启用关键词匹配")
 	cmd.PersistentFlags().Int(configkey.RagflowTimeoutSeconds, 30, "检索请求超时秒数")
 
-	// mineru 文档解析服务（V1 API，业务实现在主项目 mod/）
+	// mineru 文档解析服务（V1 Tasks API，业务实现在主项目 mineru/）
 	cmd.PersistentFlags().String(configkey.MineruBaseUrl, "", "MinerU 服务地址，如 http://127.0.0.1:8000")
 	cmd.PersistentFlags().String(configkey.MineruApiKey, "", "MinerU API Key（Bearer 认证），本地匿名部署留空")
 	cmd.PersistentFlags().String(configkey.MineruTier, "basic", "解析档位：flash/basic/standard/advanced")
+	cmd.PersistentFlags().Int(configkey.MineruConcurrency, 1, "批量解析客户端并发数（默认 1，不大于服务端 --concurrency）")
 	cmd.PersistentFlags().Int(configkey.MineruPollTimeoutSeconds, 1800, "单文件解析轮询预算秒数，0 不限制")
 	cmd.PersistentFlags().Bool(configkey.MineruRepair, true, "解析后用 PDF 文本层交叉修复参数表 OCR 串扰（仅 PDF 源）")
 	cmd.PersistentFlags().Bool(configkey.MineruRepairLLM, true, "纠偏残留的 LLM 仲裁（复用 llm.* 配置，输出经 PDF 文本层逐字验证）")
