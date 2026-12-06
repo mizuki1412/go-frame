@@ -1,7 +1,6 @@
 package context
 
 import (
-	"strings"
 	"time"
 
 	"github.com/example/go-frame/pkg/service/tokenkit"
@@ -19,21 +18,9 @@ const (
 // 会话记录本身已由 tokenkit.Create 落库，这里只负责浏览器侧的持有。
 // expireAt 为 cookie 的存活上限，通常传 tokenkit.ExpireTtl() 时的时间点。
 func (ctx *Context) SetTokenCookie(token string, expireAt time.Time) {
-	// B3: 从配置读取 cookie domain/secure/samesite，避免从 Origin 头推断导致跨域 cookie 失效
+	// cookie 域只取配置：不再从 Origin 头推断——Origin 由请求方控制，推断出的 Domain
+	// 可能把会话 cookie 放大到父域（同域其他子站可读）；未配置时用 host-only（最严格）。
 	domain := TokenCookieDomain
-	origin := ctx.Proxy.GetHeader("origin")
-	origins := strings.Split(origin, "//")
-	if len(origins) > 1 {
-		origin = origins[1]
-	}
-	// 剥离端口：cookie Domain 不允许含端口
-	if idx := strings.Index(origin, ":"); idx > 0 {
-		origin = origin[:idx]
-	}
-	// 配置未指定 domain 时，用请求 Host 的域名（剥端口）
-	if domain == "" {
-		domain = origin
-	}
 	maxAge := 0
 	if !expireAt.IsZero() {
 		maxAge = int(time.Until(expireAt).Seconds())
@@ -41,9 +28,12 @@ func (ctx *Context) SetTokenCookie(token string, expireAt time.Time) {
 			maxAge = 0
 		}
 	}
+	// 请求走 TLS 时强制 Secure：防止会话 cookie 经明文 HTTP 泄露。
+	// 反向代理终结 TLS（后端只见 HTTP）的部署需在启动时置 TokenCookieSecure = true。
+	secure := TokenCookieSecure || ctx.Request.TLS != nil
 	// B3: 显式构造 http.Cookie，支持 SameSite/Secure
 	ctx.Proxy.SetSameSite(TokenCookieSameSite)
-	ctx.Proxy.SetCookie(CookieTokenKey, token, maxAge, "/", domain, TokenCookieSecure, true)
+	ctx.Proxy.SetCookie(CookieTokenKey, token, maxAge, "/", domain, secure, true)
 }
 
 // GetToken 返回登录时签发的原始 token 字符串（惰性读取，请求内只解析一次）。
@@ -110,7 +100,7 @@ func (ctx *Context) RefreshToken() bool {
 	return ok
 }
 
-// DestroyToken 销毁当前会话（登出），并清掉请求内的缓存。
+// DestroyToken 销毁当前会话（登出），并清掉请求内的缓存与浏览器侧 cookie。
 func (ctx *Context) DestroyToken() {
 	token := ctx.GetToken()
 	if token == "" {
@@ -118,6 +108,10 @@ func (ctx *Context) DestroyToken() {
 	}
 	tokenkit.Destroy(token)
 	ctx.Set(ctxKeySession, (*tokenkit.Session)(nil))
+	// 同步清 cookie：否则浏览器会把已失效的 token 继续带到过期（最长 token.expire），
+	// 登出后仍显示「带着会话」的痕迹；清空用同域属性，保证能覆盖登录时写入的那条。
+	ctx.Proxy.SetSameSite(TokenCookieSameSite)
+	ctx.Proxy.SetCookie(CookieTokenKey, "", -1, "/", TokenCookieDomain, TokenCookieSecure || ctx.Request.TLS != nil, true)
 }
 
 // ClientIp 客户端 IP（已按 rest.trustedProxies 校正 X-Forwarded-For）。

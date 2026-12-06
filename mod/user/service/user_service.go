@@ -125,6 +125,9 @@ func UpdateUserInfo(uid int64, params UpdateUserInfoParams) {
 		u.Address.Set(params.Address.String)
 	}
 	if params.ExtendJson.Valid {
+		// privilegeExclude（权限剔除）只能由管理员经 /user/admin/update 设置：自助接口丢弃该键，
+		// 否则用户提交空数组即可撤销管理员施加的权限剔除（等效自我提权）
+		delete(params.ExtendJson.Map, "privilegeExclude")
 		u.Extend.PutAll(params.ExtendJson.Map)
 	}
 	if params.OldPwd.Valid && params.NewPwd.Valid && params.OldPwd.String != "" && params.NewPwd.String != "" {
@@ -138,11 +141,13 @@ func UpdateUserInfo(uid int64, params UpdateUserInfoParams) {
 		if msg := cryptokit.PwdError(params.NewPwd.String); msg != "" {
 			panic(exception.New(msg))
 		}
-		user.Pwd.Set(cryptokit.HashPwd(params.NewPwd.String))
+		// 新口令必须写回即将落库的 u：原先写在另查出来的 user 上，UpdateObj(u) 不带新口令，
+		// 自助改密实际不生效
+		u.Pwd.Set(cryptokit.HashPwd(params.NewPwd.String))
 	}
 	u.UpdateDt.Set(time.Now())
 	dao.UpdateObj(u)
-	// 自助修改可携带 extend（含 privilegeExclude），鉴权结果随之变化
+	// 自助修改可携带 extend（privilegeExclude 已被丢弃），鉴权结果随之变化
 	tokenkit.InvalidatePrincipal(uidOf(uid))
 }
 
@@ -245,9 +250,16 @@ func AddUser(params AddUserParams, checkSms bool) *model.User {
 }
 
 // loadRoles 批量校验并加载角色，任一 id 不存在则报错。
+// 内置超级管理员角色（id=0，权限码 *）不可经用户管理接口授予：否则任何持有 user:admin
+// 的账号都能把自己或他人绑成系统管理员（AddUser/UpdateUser 共用本闸门）。
 func loadRoles(roleIds []int64) []*model.Role {
 	if len(roleIds) == 0 {
 		return nil
+	}
+	for _, id := range roleIds {
+		if id == model.RoleIdSuperAdmin {
+			panic(exception.New("内置超级管理员角色不可授予"))
+		}
 	}
 	roles := roledao.New(roledao.OptsNone).SelectByIds(roleIds)
 	if len(roles) != len(roleIds) {
@@ -313,6 +325,10 @@ func UpdateUser(params UpdateUserParams) {
 		u.Image.Set(params.Image)
 	}
 	if params.Pwd.Valid && params.Pwd.String != "" {
+		// 管理员重置密码同样受口令规则约束（与其余三条口令写入路径一致）
+		if msg := cryptokit.PwdError(params.Pwd.String); msg != "" {
+			panic(exception.New(msg))
+		}
 		u.Pwd.Set(cryptokit.HashPwd(params.Pwd.String))
 	}
 	if params.Gender != 0 {

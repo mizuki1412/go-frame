@@ -77,6 +77,9 @@ router.Group("/user/login").Post("", Login).Api(
 ## 请求绑定 BindForm
 
 - `BindForm` 原生 `[]string` 字段按**重复键**绑定（2026-11-19，此前原生切片不在 binders 表内，绑出 nil → required 误报，如 `/work_item/del` 的 `ids`）：form/query 合并取全部值、过滤空串项，路由 Param 单值兜底；单测见 restkit context_test.go 的 TestBindStructStringSlice*。JSON body 的 `[]string` 走 ShouldBindJSON 整体绑定（body 优先于 query）；嵌套对象数组等复杂结构仍需前端显式 `Content-Type: application/json`。
+- **不要 `ctx.BindForm(&model.X{})` 全量绑定再落库（2026-12-06）**：模型里带审计列（create_man/create_time/update_man/update_time）、状态与服务端管理字段，整模型绑定等于让客户端提交这些字段（审计伪造/越权改状态）。新建/更新用独立 DTO 只列业务白名单字段；更新必须在 service 层先查库中旧值并回填 create 列后再 `UpdateObj`（`plmkit.FillUpdate` 只覆盖 update 两列）。参照 mod/user 的 UpdateUser 与生成式 service 的 update 模板。
+- 分页接口在 service 层先过 `sqlkit.NormalizePage(page, size)`（未传按第 1 页/每页 10，单页封顶 2000）：`sqlkit.Page` 对 page/size<=0 直接 panic。LIKE 模糊参数用 `sqlkit.EscapeLike` 转义 `% _ \`（值仍走 `?` 绑定，转义只为不让通配符匹配全表）。
+- 在线会话对外接口**不下发原始 token**：用 `tokenkit.Ref(token)` 生成会话引用（32 位摘要）、`tokenkit.ResolveRef(ref)` 反查，`kickoutToken` 类接口按引用操作；原始 token 是登录凭证，出现在响应里等于把会话交给调用方重放。参考实现见 mod/user/service/session_service.go。
 
 ## DAO cascade
 

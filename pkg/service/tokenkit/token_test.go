@@ -2,6 +2,7 @@ package tokenkit
 
 import (
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -323,5 +324,29 @@ func TestUserScopedApisRejectEmptyId(t *testing.T) {
 	}
 	if n := OnlineCount(""); n != 0 {
 		t.Errorf("OnlineCount(\"\") = %d, want 0", n)
+	}
+}
+
+// 会话引用：稳定、不可逆、32 位十六进制；按引用能在在线会话里反查到原 token。
+func TestRefAndResolveRef(t *testing.T) {
+	newTestTokenkit(t)
+	token := Create("7", WithScope("app"))
+	defer Destroy(token)
+
+	ref := Ref(token)
+	if ref != Ref(token) {
+		t.Error("同一 token 的引用应稳定")
+	}
+	if len(ref) != 32 || strings.Contains(ref, token) {
+		t.Errorf("引用应为 32 位摘要且不含 token 原文: %q", ref)
+	}
+	if got := ResolveRef(ref); got != token {
+		t.Errorf("ResolveRef(%q) = %q, want %q", ref, got, token)
+	}
+	if got := ResolveRef("00000000000000000000000000000000"); got != "" {
+		t.Errorf("未知引用应返回空串，实际 %q", got)
+	}
+	if got := ResolveRef(""); got != "" {
+		t.Errorf("空引用应返回空串，实际 %q", got)
 	}
 }

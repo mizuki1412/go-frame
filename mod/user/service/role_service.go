@@ -1,6 +1,7 @@
 package service
 
 import (
+	"strings"
 	"time"
 
 	"github.com/example/go-frame/mod/user/dao/privilegedao"
@@ -17,6 +18,36 @@ func ListAllPrivileges() []*model.PrivilegeConstant {
 	return dao.ListPrivileges()
 }
 
+// knownPrivileges 系统登记的全部权限码：代码常量（model 接口码）∪ 码表 sys_privilege_constant。
+// 码表以这些常量做种子，存量库未重跑 bootstrap 时由并集兜底。
+func knownPrivileges() map[string]bool {
+	m := map[string]bool{
+		model.PermUserAdmin: true, model.PermUserSession: true, model.PermRoleManage: true,
+		model.PermDeptManage: true, model.PermCommonFile: true,
+	}
+	for _, c := range ListAllPrivileges() {
+		if c != nil && strings.TrimSpace(c.Id) != "" {
+			m[c.Id] = true
+		}
+	}
+	return m
+}
+
+// checkPrivileges 角色权限码白名单：只接受系统已登记的权限码。
+// 通配 * / menu:* 只属于内置超管角色（id=0，不可修改），不允许经角色管理接口写进任何角色——
+// 否则持有 role:manage 的账号可以凭空造出一个全权限角色再挂给自己。
+func checkPrivileges(codes []string) {
+	if len(codes) == 0 {
+		return
+	}
+	known := knownPrivileges()
+	for _, p := range codes {
+		if !known[p] {
+			panic(exception.New("非法权限码：" + p))
+		}
+	}
+}
+
 type CreateRoleParams struct {
 	Name           string          `validate:"required"`
 	PrivilegesJson class.ArrString `validate:"required" default:"[]" comment:"[a,b,c]"`
@@ -24,6 +55,7 @@ type CreateRoleParams struct {
 }
 
 func CreateRole(params CreateRoleParams) {
+	checkPrivileges(params.PrivilegesJson.Array)
 	role := &model.Role{}
 	role.Name.Set(params.Name)
 	role.Privileges = params.PrivilegesJson
@@ -41,15 +73,25 @@ type UpdateRoleParams struct {
 }
 
 func UpdateRole(params UpdateRoleParams) {
+	// 内置超管角色（id=0）整体不可修改：通配权限码 * 与角色名都是系统不变量，
+	// 不能只靠前端置灰（任何持有 role:manage 的账号都能直接调接口）
+	if params.Id == model.RoleIdSuperAdmin {
+		panic(exception.New("内置超级管理员角色不可修改"))
+	}
 	dao := roledao.New(roledao.OptsDefault)
 	role := dao.SelectOneById(params.Id)
 	if role == nil {
 		panic(exception.New("角色不存在"))
 	}
 	if params.Name.Valid {
+		// 内置角色（immutable）名称锁定；权限码仍可由管理员调整
+		if role.Immutable.Bool && strings.TrimSpace(params.Name.String) != role.Name.String {
+			panic(exception.New("内置角色不可改名"))
+		}
 		role.Name.Set(params.Name.String)
 	}
 	if params.PrivilegesJson.Valid {
+		checkPrivileges(params.PrivilegesJson.Array)
 		role.Privileges = params.PrivilegesJson
 	}
 	if params.Extend.IsValid() {

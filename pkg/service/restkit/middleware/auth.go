@@ -17,6 +17,16 @@ import (
 // 权限/角色/部门不足用 context.ResultPermErr(403)——前端据此区分
 // 「跳登录页」与「仅提示无权限」，避免缺权限用户被 401 重载逻辑带进死循环。
 
+// AuthMarkerKey 是挂在 gin.Context 上的标记键：记录本请求链路里出现过的鉴权中间件名称。
+// 供 router.AuditAuth 在只读请求里收集「哪些路由声明了鉴权」，不改变运行时行为。
+const AuthMarkerKey = "_auth_middlewares"
+
+func markAuth(ctx *context.Context, name string) {
+	v, _ := ctx.Proxy.Get(AuthMarkerKey)
+	list, _ := v.([]string)
+	ctx.Proxy.Set(AuthMarkerKey, append(list, name))
+}
+
 // AuthLogin 登录态校验：token 必须能解析出未过期的服务端会话。
 // 不传 scopes 表示不校验域（兼容既有 app 端路由）。
 //
@@ -24,6 +34,7 @@ import (
 // 会话绝对上限（token.expire）以 LoginTime 为基准，续期无法绕过。
 func AuthLogin(scopes ...string) router.Handler {
 	return func(ctx *context.Context) {
+		markAuth(ctx, "AuthLogin")
 		if !authenticate(ctx, scopes...) {
 			return
 		}
@@ -35,6 +46,7 @@ func AuthLogin(scopes ...string) router.Handler {
 // 权限码支持通配，持有 "user:*" 即可通过 "user:add"；持有 "*" 通过一切。
 func AuthPerm(perms ...string) router.Handler {
 	return func(ctx *context.Context) {
+		markAuth(ctx, "AuthPerm")
 		if !authenticate(ctx) {
 			return
 		}
@@ -49,6 +61,7 @@ func AuthPerm(perms ...string) router.Handler {
 // AuthPermAll 权限校验：登录 + 同时拥有全部给定权限（AND 语义）。
 func AuthPermAll(perms ...string) router.Handler {
 	return func(ctx *context.Context) {
+		markAuth(ctx, "AuthPermAll")
 		if !authenticate(ctx) {
 			return
 		}
@@ -63,6 +76,7 @@ func AuthPermAll(perms ...string) router.Handler {
 // AuthRole 角色校验：登录 + 持有给定角色之一（OR 语义）。
 func AuthRole(roleIds ...int64) router.Handler {
 	return func(ctx *context.Context) {
+		markAuth(ctx, "AuthRole")
 		if !authenticate(ctx) {
 			return
 		}
@@ -79,6 +93,7 @@ func AuthRole(roleIds ...int64) router.Handler {
 // （mod/user 的 service.DepartmentsOf）。
 func AuthDept(deptIds ...int64) router.Handler {
 	return func(ctx *context.Context) {
+		markAuth(ctx, "AuthDept")
 		if !authenticate(ctx) {
 			return
 		}

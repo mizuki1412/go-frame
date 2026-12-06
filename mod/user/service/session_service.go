@@ -8,12 +8,18 @@ import (
 	"github.com/spf13/cast"
 )
 
-// 在线会话管理：列表、剔出。会话本体存在 tokenkit，本文件负责补齐用户信息与业务校验。
+// 在线会话管理：列表、剔出。会话本体存在 tokenkit，本文件补齐用户信息与业务校验。
+// 接口一律不下发原始 token：token 即登录凭证，出现在响应里等于把任意用户（含超管）的会话
+// 交给持有 user:session 的账号重放。在线列表用「会话引用」（token 摘要）指代会话。
 
 // OnlineSession 在线会话的对外结构 = tokenkit 会话 + 用户展示信息。
 type OnlineSession struct {
-	tokenkit.Online
-	// UserId 遮蔽内层 tokenkit.Online.UserId 的 string 版，对外暴露为 int64。
+	// 只内嵌 Session（不含 tokenkit.Online 的 Token 字段），原始 token 不进响应。
+	tokenkit.Session
+	// Id 会话引用 = tokenkit.Ref(token)（SHA-256 摘要），剔出单个会话时回传；
+	// 摘要不可逆，拿到引用无法还原 token，引用本身也不能用于鉴权。
+	Id string `json:"id"`
+	// UserId 遮蔽内层 tokenkit.Session.UserId 的 string 版，对外暴露为 int64。
 	// 放在外层是刻意的：encoding/json 按深度就近取字段，外层同名成员会胜出，
 	// 从而让本接口的 userId 与用户模块其余接口（model.User.Id 均为数字）保持一致，
 	// 前端不必为这一个列表单独处理字符串 id。
@@ -74,7 +80,7 @@ func ListOnlineSessions(offset, limit int) ([]OnlineSession, int64) {
 	}
 	briefs := loadBriefs(ids)
 	for _, o := range list {
-		item := OnlineSession{Online: o, UserId: cast.ToInt64(o.UserId)}
+		item := OnlineSession{Session: o.Session, Id: tokenkit.Ref(o.Token), UserId: cast.ToInt64(o.UserId)}
 		if b, ok := briefs[item.UserId]; ok {
 			item.UserName = b.UserName
 			item.Username = b.Username
@@ -92,7 +98,7 @@ func ListUserSessions(userId int64) []OnlineSession {
 	list := tokenkit.ListOnlineOf(uidOf(userId))
 	out := make([]OnlineSession, 0, len(list))
 	for _, o := range list {
-		out = append(out, OnlineSession{Online: o, UserId: userId})
+		out = append(out, OnlineSession{Session: o.Session, Id: tokenkit.Ref(o.Token), UserId: userId})
 	}
 	return out
 }
@@ -121,10 +127,22 @@ func KickoutUser(operatorUid, targetUid int64) int {
 	return tokenkit.DestroyByUser(uidOf(targetUid))
 }
 
-// KickoutToken 强制下线单个会话（管理端按 token 精确踢人）。
-func KickoutToken(token string) {
+// KickoutToken 强制下线单个会话：入参是在线列表返回的会话引用（不是原始 token）。
+// 受保护账号规则与 KickoutUser 是同一条——内置超级管理员的会话不可被剔出，
+// 否则按会话踢人就成了绕过 KickoutUser 保护的后门。
+func KickoutToken(ref string) {
+	if ref == "" {
+		panic(exception.New("会话引用不能为空"))
+	}
+	token := tokenkit.ResolveRef(ref)
 	if token == "" {
-		panic(exception.New("token 不能为空"))
+		panic(exception.New("会话不存在或已下线"))
+	}
+	s := tokenkit.Parse(token)
+	if s != nil {
+		if u := userdao.New(userdao.OptsRolesOnly).SelectOneById(cast.ToInt64(s.UserId)); u != nil && u.HasRole(model.RoleIdSuperAdmin) {
+			panic(exception.New("该用户不能被剔出"))
+		}
 	}
 	tokenkit.Destroy(token)
 }

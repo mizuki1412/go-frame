@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/example/go-frame/pkg/class/exception"
 	"github.com/example/go-frame/pkg/cli/configkey"
 	"github.com/example/go-frame/pkg/library/cryptokit"
 	"github.com/example/go-frame/pkg/service/configkit"
@@ -300,7 +301,8 @@ func TestEncryptResponsePanicFallsBackToPlain(t *testing.T) {
 	r := gin.New()
 	r.Use(wrapHandler(Recover()))
 	r.POST("/t", wrapHandler(EncryptResponse()), wrapHandler(func(ctx *context.Context) {
-		panic("boom")
+		// 业务提示走 exception：Recover 只把非业务异常原文改为通用错误，见 recover_test.go
+		panic(exception.New("boom"))
 	}))
 
 	keyHeader, _ := encRequest(t, testKeyMatrix, []byte(`{}`))

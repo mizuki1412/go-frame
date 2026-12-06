@@ -22,6 +22,7 @@ package tokenkit
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"sort"
 	"time"
@@ -325,4 +326,35 @@ func scanUserTokens(s store, userId string) []string {
 		}
 	}
 	return out
+}
+
+// Ref 返回 token 的会话引用：SHA-256 前 16 字节的十六进制（32 字符）。
+//
+// 在线会话列表等对外接口用引用指代会话，避免把可重放的登录凭证下发；
+// 引用不可逆、不能用于鉴权，只在同一服务端按 Ref→token 反查。
+func Ref(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:16])
+}
+
+// ResolveRef 按会话引用在在线会话中找回原始 token，找不到返回空串。
+// 存储侧只有「token → 会话」，没有按摘要的反查，只能翻页扫在线索引比对；
+// 单页 200（ListOnline 建议上限）、最多 50 页（一万在线会话）。
+func ResolveRef(ref string) string {
+	if ref == "" {
+		return ""
+	}
+	const page = 200
+	for offset := 0; offset < page*50; offset += page {
+		list, _ := ListOnline(offset, page)
+		for _, o := range list {
+			if Ref(o.Token) == ref {
+				return o.Token
+			}
+		}
+		if len(list) < page {
+			break
+		}
+	}
+	return ""
 }
