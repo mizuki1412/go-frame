@@ -51,6 +51,13 @@ type MultiConfig struct {
 	BarWidth   int           // 进度条宽度（列）
 	TitleWidth int           // 标题列固定宽度；0 = 按最长标题自动，上限 multiMaxTitleWidth
 	ShowIndex  bool          // 行首显示 [i/N] 序号
+	// ManualRedraw 手动重绘：true 时不启动转轮 goroutine，且状态更新（AddRow/RemoveRow/
+	// 行更新/Footer）只改状态不写屏——写屏只发生在调用方显式调用 Flush() 或 Printf() 时。
+	// 适用于调用方需要与外部输出（不经 Printf 的日志写入）严格互斥的场景：转轮只持本块
+	// 自己的锁、无法感知外部写入，可能把块画进别人的输出中间；手动模式下调用方自己掌握
+	// 写屏时机，可在外部写入期间让块保持擦除状态。手动模式不自动刷新「已用」时长，
+	// 由调用方按自己的节拍 Flush
+	ManualRedraw bool
 }
 
 // MultiProgress 控制台多行原地进度块：每行一个任务（标题 + 进度 + 状态 + 标注），
@@ -66,7 +73,9 @@ type MultiProgress struct {
 	barWidth int
 	titleW   int // 固定标题列宽，0 = 自动
 	showIdx  bool
-	width    int // 终端列数，0 = 未知（不做整行截断）
+	manual   bool                // 手动重绘：转轮不启动，重绘由 Flush 驱动
+	width    int                 // 终端列数，0 = 未知（不做整行截断）
+	widthFn  func(io.Writer) int // 终端宽度读取入口，nil = terminalWidth（测试注入）
 
 	mu         sync.Mutex
 	closed     bool
@@ -83,8 +92,10 @@ type MultiProgress struct {
 }
 
 // Row 多行进度中的一行。由 MultiProgress.AddRow 创建，方法并发安全。
+// 经 MultiProgress.RemoveRow 移除后脱离所在块：后续更新静默（不再触发重绘）。
 type Row struct {
 	mp      *MultiProgress
+	removed bool // 已从块中移除：更新静默
 	title   string
 	state   RowState
 	done    int64
@@ -111,6 +122,7 @@ func NewMultiProgress(w io.Writer, cfg ...MultiConfig) *MultiProgress {
 			m.titleW = c.TitleWidth
 		}
 		m.showIdx = c.ShowIndex
+		m.manual = c.ManualRedraw
 	}
 	if os.Getenv(ProgressEnv) != "1" {
 		f, isFile := w.(*os.File)
@@ -142,12 +154,41 @@ func (m *MultiProgress) AddRow(title string, total int64) *Row {
 	return r
 }
 
+// RemoveRow 移除一行并重绘（块随之收缩）；r 不属于本块时无操作。
+// 移除后该行句柄脱离本块：后续对它的更新静默，不再反映到画面上，调用方不应再持有使用。
+// 长时间运行、任务数不固定的场景必须及时移除已结束的行——块一旦超过终端高度，
+// 光标上移够不到屏幕顶部，原地重绘就会失同步并在屏上留下残影。
+func (m *MultiProgress) RemoveRow(r *Row) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.closed || r == nil {
+		return
+	}
+	for i, row := range m.rows {
+		if row != r {
+			continue
+		}
+		m.rows = append(m.rows[:i], m.rows[i+1:]...)
+		r.removed = true
+		m.drawLocked(true)
+		return
+	}
+}
+
 // Flush 立即重绘当前状态（绕过节流）：供「同步断言帧内容」的场景与日志回调后
-// 的确定性重绘使用。正常业务流无需调用——被节流吞掉的更新由转轮 tick 补画。
+// 的确定性重绘使用。正常业务流无需调用——被节流吞掉的更新由转轮 tick 补画；
+// 手动重绘模式（ManualRedraw）下它是唯一的写屏入口。
 func (m *MultiProgress) Flush() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.drawLocked(true)
+	if !m.enabled || m.closed {
+		return
+	}
+	if w := m.currentWidthLocked(); w != m.width {
+		m.width = w
+	}
+	m.dirty = false
+	m.paintCurrentLocked()
 }
 
 // Footer 设置块底部汇总行（如「总计 3/10 行」）；空串移除。并发安全。
@@ -176,7 +217,7 @@ func (m *MultiProgress) Printf(format string, args ...any) {
 	}
 	m.eraseBlockLocked()
 	_, _ = fmt.Fprintln(m.w, msg)
-	m.drawLocked(true)
+	m.paintCurrentLocked()
 }
 
 // Display 当前帧纯文本（无控制符），供测试与上层复用渲染逻辑；不含光标/擦除序列。
@@ -204,6 +245,14 @@ func TruncateWidth(s string, w int) string {
 // 供上层复用本包的宽度语义。
 func DisplayWidth(s string) int {
 	return displayWidth(s)
+}
+
+// TerminalWidth 终端列数（实时读取，窗口缩放后即反映新值）；w 非 *os.File 或取不到
+// 尺寸时返回 0（调用方应视为「宽度未知」：不做截断，或按自己的兜底宽度处理）。
+// 供上层复用本包的宽度语义（如自行拼装状态行时按当前宽度截断），免得各自引入
+// 终端探测依赖。
+func TerminalWidth(w io.Writer) int {
+	return terminalWidth(w)
 }
 
 // SetEnabledForTest 强制启用渲染（绕过终端检测），仅供外部包测试使用；
@@ -345,12 +394,12 @@ func (r *Row) Skip(msg string) {
 
 // update 统一「加锁 → 变更 → 重绘」，避免每个方法重复模板。
 // force=false 时受 minGap 节流（高频 Add/Note 不该拖慢业务）；状态跃迁（完成/失败/跳过）
-// 走 force，保证终态立刻可见。
+// 走 force，保证终态立刻可见。行已移除或块已关闭时静默。
 func (r *Row) update(force bool, fn func()) {
 	m := r.mp
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.closed {
+	if m.closed || r.removed {
 		return
 	}
 	fn()
@@ -425,6 +474,8 @@ func (m *MultiProgress) nextFrameLocked() string {
 
 // drawLocked 重绘整个块；force=false 时受节流限制——被节流吞掉的更新置 dirty 标记，
 // 由转轮 tick 在下个节拍补画（minGap 只为压帧率，不丢状态）。持锁调用。
+// 手动重绘模式下本函数不写屏（只维护 dirty），写屏统一由 paintLocked 的显式调用方
+// （Flush/Printf/Finish）触发——这样调用方才能在外部输出期间让块保持擦除状态。
 func (m *MultiProgress) drawLocked(force bool) {
 	if !m.enabled || m.closed {
 		return
@@ -434,6 +485,20 @@ func (m *MultiProgress) drawLocked(force bool) {
 		return
 	}
 	m.dirty = false
+	// 终端宽度每次重绘都重新读取：窗口缩窄后按旧宽度截断会让行实际折行，
+	// 逻辑行数与物理行数不等，光标上移随即失同步
+	if w := m.currentWidthLocked(); w != m.width {
+		m.width = w
+	}
+	if m.manual {
+		m.dirty = true // 状态已变，等调用方 Flush
+		return
+	}
+	m.paintCurrentLocked()
+}
+
+// paintCurrentLocked 渲染当前帧并写到屏幕（无行时擦块），持锁调用。
+func (m *MultiProgress) paintCurrentLocked() {
 	lines := m.renderLinesLocked()
 	if len(lines) == 0 {
 		m.eraseBlockLocked()
@@ -516,9 +581,9 @@ func (m *MultiProgress) showCursorLocked() {
 	m.cursorHide = false
 }
 
-// startSpinLocked 启动转轮 goroutine（已在跑则忽略），持锁调用。
+// startSpinLocked 启动转轮 goroutine（已在跑或手动重绘模式则忽略），持锁调用。
 func (m *MultiProgress) startSpinLocked() {
-	if m.spinning {
+	if m.spinning || m.manual {
 		return
 	}
 	m.spinning = true
@@ -616,6 +681,14 @@ func sanitizeText(s string) string {
 		}
 		return r
 	}, s)
+}
+
+// currentWidthLocked 当前终端列数（经 widthFn 注入，便于测试模拟窗口缩放），持锁调用。
+func (m *MultiProgress) currentWidthLocked() int {
+	if m.widthFn != nil {
+		return m.widthFn(m.w)
+	}
+	return terminalWidth(m.w)
 }
 
 // terminalWidth 终端列数；w 非 *os.File 或取不到尺寸时返回 0。

@@ -87,13 +87,12 @@ func getRollWriter() io.Writer {
 }
 
 func Debug(msg string, args ...any) {
-	if OnConsoleWrite != nil && consoleEnabled {
-		OnConsoleWrite()
-	}
+	beforeConsoleWrite()
 	slog.Debug(msg, args...)
 	if fileLogger != nil {
 		fileLogger.Debug(msg, args...)
 	}
+	afterConsoleWrite()
 }
 
 // DebugEnabled 当前日志级别是否输出 Debug。供调用方在拼装昂贵日志参数
@@ -108,14 +107,35 @@ func DebugEnabled() bool {
 // 仅在控制台输出开启（log.console，默认 true）时被调用；nil 时不调用
 var OnConsoleWrite func()
 
-func Info(msg string, args ...any) {
+// OnConsoleWritten 控制台每次写日志后的回调（可选）：与 OnConsoleWrite 成对触发，
+// 供"固定状态行"类界面在日志落屏后确定性地重绘自己。
+// 两者配合即可形成「擦除 → 外部输出 → 重绘」的严格互斥，无需靠时间窗口兜底
+// （历史缺陷：只有写前回调时，擦除与日志真正落屏之间存在时间差，别的 goroutine
+// 可能在这个窗口里把状态块画回来，日志行落进块中间导致整块错位）。
+// 仅在控制台输出开启时被调用；nil 时不调用。回调内不应再写控制台日志（会递归触发）
+var OnConsoleWritten func()
+
+// beforeConsoleWrite 触发写前回调（控制台关闭时不触发）
+func beforeConsoleWrite() {
 	if OnConsoleWrite != nil && consoleEnabled {
 		OnConsoleWrite()
 	}
+}
+
+// afterConsoleWrite 触发写后回调（控制台关闭时不触发）
+func afterConsoleWrite() {
+	if OnConsoleWritten != nil && consoleEnabled {
+		OnConsoleWritten()
+	}
+}
+
+func Info(msg string, args ...any) {
+	beforeConsoleWrite()
 	slog.Info(msg, args...)
 	if fileLogger != nil {
 		fileLogger.Info(msg, args...)
 	}
+	afterConsoleWrite()
 }
 
 func InfoFile(msg string, args ...any) {
@@ -133,13 +153,12 @@ func ErrorException(ex exception.Exception, args ...any) {
 }
 
 func ErrorOrigin(msg string, args ...any) {
-	if OnConsoleWrite != nil && consoleEnabled {
-		OnConsoleWrite()
-	}
+	beforeConsoleWrite()
 	slog.Error(msg, args...)
 	if fileLogger != nil {
 		fileLogger.Error(msg, args...)
 	}
+	afterConsoleWrite()
 }
 
 // Fatal 记录错误日志后以退出码 1 结束进程（跳过 defer，用于不可恢复的错误）。

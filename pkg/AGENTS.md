@@ -12,7 +12,9 @@
 | `tokenkit.Ref/ResolveRef` | `pkg/service/tokenkit/token.go` | 会话引用（token 摘要）与反查；在线会话接口不下发明文 token，踢人按引用操作 |
 | `sqlkit.NormalizePage/NormalizePageMax` + `EscapeLike` | `pkg/service/sqlkit/utils.go` | 分页兜底（page/size<=0 防 panic、单页封顶）与 LIKE 元字符转义 |
 | `stringkit.MaskMiddle/MaskPhone/MaskEmail` | `pkg/library/stringkit/mask.go` | 列表批量出口的通用脱敏助手 |
-| `cmdkit.MultiProgress` + `MultiConfig` | `pkg/library/cmdkit/multiprogress.go` | 多行原地进度块：每行一个任务（标题/进度条/百分比/状态/标注），支持运行中增行、`Printf` 日志穿插、`Footer` 汇总、`Erase`/`Flush`（「日志落屏前擦屏」回调与同步重绘）；非终端自动静默（`CMDKIT_PROGRESS=1` 强制）。显示宽度按东亚宽字符 2 列计算（`width.go`），Windows 自动开 VT（`vt_windows.go`）。高频更新受节流时由转轮 tick 补画（dirty 标记），终态（Done/Fail/Skip）与 `Flush` 不受节流 |
+| `cmdkit.MultiProgress` + `MultiConfig` | `pkg/library/cmdkit/multiprogress.go` | 多行原地进度块：每行一个任务（标题/进度条/百分比/状态/标注），支持运行中增行、**`RemoveRow` 移除行**、`Printf` 日志穿插、`Footer` 汇总、`Erase`/`Flush`（「日志落屏前擦屏」回调与同步重绘）；非终端自动静默（`CMDKIT_PROGRESS=1` 强制）。显示宽度按东亚宽字符 2 列计算（`width.go`），Windows 自动开 VT（`vt_windows.go`）。高频更新受节流时由转轮 tick 补画（dirty 标记），终态（Done/Fail/Skip）与 `Flush` 不受节流。**终端宽度每次重绘实时重读**（窗口缩窄后按旧宽度截断会让行实际折行、逻辑行数与物理行数不等，光标上移随即失同步）。**`ManualRedraw` 手动重绘**：不启动转轮、状态更新只改状态不写屏，写屏只发生在 `Flush`/`Printf`——供调用方与外部输出（不经 `Printf` 的日志写入）严格互斥（转轮只持本块自己的锁，无法感知外部写入，会把块画进别人的输出中间）。长时间运行、任务数不固定的场景必须及时 `RemoveRow`——块超过终端高度后光标上移够不到屏幕顶部，原地重绘失同步并留残影 |
+| `cmdkit.TerminalWidth` / `TruncateWidth` / `DisplayWidth` | `pkg/library/cmdkit/multiprogress.go` | 供上层复用本包宽度语义的导出助手：`TerminalWidth(w io.Writer) int` 实时读终端列数（`w` 非 `*os.File` 或取不到尺寸时返回 0，调用方应视为「宽度未知」走自己的兜底）；`TruncateWidth(s, w)` 按显示宽度截断（东亚宽字符 2 列，超宽以 `…` 结尾）；`DisplayWidth(s)` 显示列数。上层自行拼装状态行时用它们截断，**不必各自引入终端探测依赖** |
+| `logkit.OnConsoleWrite` / `OnConsoleWritten` | `pkg/service/logkit/logger.go` | 控制台日志写前/写后回调（成对触发，仅 `log.console` 开启时）：供「固定状态行」类界面形成「擦除 → 外部输出 → 重绘」的确定性互斥，无需靠时间窗口兜底（历史缺陷：只有写前回调时，擦除与日志真正落屏之间有时间差，别的 goroutine 会把状态块画回来）。回调内不应再写控制台日志（会递归触发）；`InfoFile` 不触发 |
 
 ## 新增 kit / 配置键家族接线清单
 
