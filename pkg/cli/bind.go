@@ -179,6 +179,7 @@ func bindDefaultFlags(cmd *cobra.Command) {
 	cmd.PersistentFlags().String(configkey.MineruTier, "basic", "解析档位：flash/basic/standard/advanced")
 	cmd.PersistentFlags().Int(configkey.MineruPollTimeoutSeconds, 1800, "单文件解析轮询预算秒数，0 不限制")
 	cmd.PersistentFlags().Int(configkey.MineruPdfChunkPages, 200, "大 PDF 分片页数上限：超出按页范围拆成多个任务后合并，0=不拆分")
+	cmd.PersistentFlags().Int(configkey.MineruPdfChunkConcurrency, 2, "单个大 PDF 内部的分片并发度：除首片外其余分片同时派发，1=串行")
 	cmd.PersistentFlags().Bool(configkey.MineruImageParse, true, "Office 产物图片二次解析并合并回 markdown（仅 Office 源）")
 }
 

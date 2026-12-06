@@ -37,3 +37,9 @@ const MineruPdfChunkPages = "mineru.pdfChunkPages"
 // 图片不做内容识别，产物 markdown 中每处图片引用将作为图片再次交 MinerU 解析，解析出的
 // markdown 合并回引用位置（结果留存于产物目录 images-parsed/）；仅对 Office 源生效（默认开启）
 const MineruImageParse = "mineru.imageParse"
+
+// MineruPdfChunkConcurrency 单个大 PDF 内部的分片并发度（默认 2）：超过 pdfChunkPages 的 PDF
+// 拆成多个 page_range 任务后，除首片外其余分片按此并发度同时派发，让一个超大 PDF 的多片
+// 分散到不同节点的并发槽（整本解析时一个文件只占 1 个槽，大文件收尾阶段其余节点会空转）。
+// 首片仍单独先跑，负责上传源文件；其余分片靠 sha256 秒传预检复用服务端源缓存
+const MineruPdfChunkConcurrency = "mineru.pdfChunkConcurrency"

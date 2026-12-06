@@ -87,6 +87,9 @@ func getRollWriter() io.Writer {
 }
 
 func Debug(msg string, args ...any) {
+	if OnConsoleWrite != nil && consoleEnabled {
+		OnConsoleWrite()
+	}
 	slog.Debug(msg, args...)
 	if fileLogger != nil {
 		fileLogger.Debug(msg, args...)
@@ -99,7 +102,16 @@ func DebugEnabled() bool {
 	Init()
 	return slog.Default().Enabled(context.Background(), slog.LevelDebug)
 }
+
+// OnConsoleWrite 控制台每次写日志前的回调（可选）：供"固定状态行"类界面在日志落屏前
+// 擦除自己，避免日志插进状态画面中间；日志写完后由回调方自行重绘。
+// 仅在控制台输出开启（log.console，默认 true）时被调用；nil 时不调用
+var OnConsoleWrite func()
+
 func Info(msg string, args ...any) {
+	if OnConsoleWrite != nil && consoleEnabled {
+		OnConsoleWrite()
+	}
 	slog.Info(msg, args...)
 	if fileLogger != nil {
 		fileLogger.Info(msg, args...)
@@ -121,6 +133,9 @@ func ErrorException(ex exception.Exception, args ...any) {
 }
 
 func ErrorOrigin(msg string, args ...any) {
+	if OnConsoleWrite != nil && consoleEnabled {
+		OnConsoleWrite()
+	}
 	slog.Error(msg, args...)
 	if fileLogger != nil {
 		fileLogger.Error(msg, args...)

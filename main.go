@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/example/go-frame/cmd"
 	"github.com/example/go-frame/mod/user"
 	"github.com/example/go-frame/pkg/cli"
 	"github.com/example/go-frame/pkg/service/restkit"
@@ -18,5 +19,7 @@ func main() {
 		},
 	})
 	cli.AddChildCMDWithoutConfig(cli.VersionCMD())
+	// 多行进度条演示，不依赖配置文件
+	cli.AddChildCMDWithoutConfig(cmd.ProgressDemoCMD())
 	cli.Execute()
 }

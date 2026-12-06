@@ -259,8 +259,17 @@ func (r *ProgressBar) clearLine() {
 
 // renderBar ██░░ 条，宽度恒定。
 func renderBar(done, total int64) string {
-	filled := min(total, max(0, done)) * progressBarWidth / total
-	return strings.Repeat("█", int(filled)) + strings.Repeat("░", progressBarWidth-int(filled))
+	return renderBarWidth(done, total, progressBarWidth)
+}
+
+// renderBarWidth 指定宽度的 ██░░ 条；done 越界夹到 [0,total]，total<=0 视为空条。
+func renderBarWidth(done, total int64, width int) string {
+	width = max(width, 0)
+	if total <= 0 {
+		return strings.Repeat("░", width)
+	}
+	filled := min(total, max(0, done)) * int64(width) / total
+	return strings.Repeat("█", int(filled)) + strings.Repeat("░", width-int(filled))
 }
 
 // formatElapsed 已用时：<1 分钟 "3.2s"，否则 "1m05s"，超 1 小时 "1h02m"。

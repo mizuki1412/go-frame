@@ -12,6 +12,7 @@
 | `tokenkit.Ref/ResolveRef` | `pkg/service/tokenkit/token.go` | 会话引用（token 摘要）与反查；在线会话接口不下发明文 token，踢人按引用操作 |
 | `sqlkit.NormalizePage/NormalizePageMax` + `EscapeLike` | `pkg/service/sqlkit/utils.go` | 分页兜底（page/size<=0 防 panic、单页封顶）与 LIKE 元字符转义 |
 | `stringkit.MaskMiddle/MaskPhone/MaskEmail` | `pkg/library/stringkit/mask.go` | 列表批量出口的通用脱敏助手 |
+| `cmdkit.MultiProgress` + `MultiConfig` | `pkg/library/cmdkit/multiprogress.go` | 多行原地进度块：每行一个任务（标题/进度条/百分比/状态/标注），支持运行中增行、`Printf` 日志穿插、`Footer` 汇总、`Erase`/`Flush`（「日志落屏前擦屏」回调与同步重绘）；非终端自动静默（`CMDKIT_PROGRESS=1` 强制）。显示宽度按东亚宽字符 2 列计算（`width.go`），Windows 自动开 VT（`vt_windows.go`）。高频更新受节流时由转轮 tick 补画（dirty 标记），终态（Done/Fail/Skip）与 `Flush` 不受节流 |
 
 ## 新增 kit / 配置键家族接线清单
 

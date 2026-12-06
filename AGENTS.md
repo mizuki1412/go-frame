@@ -38,7 +38,8 @@ mod/<name>/                   # business module, strict 4 layers（模块开发�
   service/                      function-style (no structs), business logic + TxArea orchestration
   controller/<resource>/        index.go (routing + OpenAPI), *_controller.go (handlers)
 cmd/                          # extra cobra subcommands, registered via cli.AddChildCMD(...)
-                                agent.go（agent demo REPL）, mqtt.go, tcp_server.go, web_static_server.go
+                                agent.go（agent demo REPL）, mqtt.go, tcp_server.go, web_static_server.go,
+                                progress.go（多行进度条演示）
 sql/                          # user 模块 DDL：user.mysql8.sql（MySQL 8.0+）/ user.pgsql.sql（PG 12+），两版语义一致
 main.go                       # cli.RootCMD(...) → user.Init()（注册权限数据源）→ restkit.AddActions(user.All()...) → restkit.Run()
 ```
