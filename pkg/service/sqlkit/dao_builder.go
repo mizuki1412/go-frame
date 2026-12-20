@@ -2,8 +2,8 @@ package sqlkit
 
 import (
 	"github.com/Masterminds/squirrel"
-	"github.com/example/go-frame/pkg/class/const/sqlconst"
-	"github.com/example/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/class/const/sqlconst"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
 )
 
 // 默认取modelmeta中的columns，并装饰引号；fields中不装饰，因为可能存在表达式

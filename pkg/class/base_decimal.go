@@ -1,7 +1,7 @@
 package class
 
 import (
-	"github.com/example/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
 	"github.com/shopspring/decimal"
 	"github.com/spf13/cast"
 )

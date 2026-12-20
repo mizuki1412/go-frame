@@ -4,12 +4,12 @@ import (
 	"database/sql/driver"
 	"errors"
 
-	"github.com/example/go-frame/pkg/class/const/sqlconst"
-	"github.com/example/go-frame/pkg/class/exception"
-	"github.com/example/go-frame/pkg/class/utils"
-	"github.com/example/go-frame/pkg/library/arraykit"
-	"github.com/example/go-frame/pkg/library/jsonkit"
 	"github.com/lib/pq"
+	"github.com/mizuki1412/go-frame/pkg/class/const/sqlconst"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/class/utils"
+	"github.com/mizuki1412/go-frame/pkg/library/arraykit"
+	"github.com/mizuki1412/go-frame/pkg/library/jsonkit"
 )
 
 type ArrString struct {

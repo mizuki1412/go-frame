@@ -3,8 +3,8 @@ package sqlkit
 import (
 	"context"
 
-	"github.com/example/go-frame/pkg/class/exception"
 	"github.com/jmoiron/sqlx"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
 	"github.com/spf13/cast"
 )
 

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/example/go-frame/pkg/service/tokenkit"
+	"github.com/mizuki1412/go-frame/pkg/service/tokenkit"
 )
 
 // OnlineSession 的 UserId 有内外两层同名成员：内层是 tokenkit 的 string 版，

@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/example/go-frame/pkg/library/cmdkit"
+	"github.com/mizuki1412/go-frame/pkg/library/cmdkit"
 	"github.com/spf13/cobra"
 )
 

@@ -1,14 +1,14 @@
 package user
 
 import (
-	"github.com/example/go-frame/mod/common/controller"
-	"github.com/example/go-frame/mod/user/controller/department"
-	"github.com/example/go-frame/mod/user/controller/role"
-	"github.com/example/go-frame/mod/user/controller/smscode"
-	"github.com/example/go-frame/mod/user/controller/user"
-	"github.com/example/go-frame/mod/user/service"
-	"github.com/example/go-frame/pkg/service/restkit/router"
-	"github.com/example/go-frame/pkg/service/tokenkit"
+	"github.com/mizuki1412/go-frame/mod/common/controller"
+	"github.com/mizuki1412/go-frame/mod/user/controller/department"
+	"github.com/mizuki1412/go-frame/mod/user/controller/role"
+	"github.com/mizuki1412/go-frame/mod/user/controller/smscode"
+	"github.com/mizuki1412/go-frame/mod/user/controller/user"
+	"github.com/mizuki1412/go-frame/mod/user/service"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/router"
+	"github.com/mizuki1412/go-frame/pkg/service/tokenkit"
 )
 
 // Init 把本模块的权限数据源注入 tokenkit。

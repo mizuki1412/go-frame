@@ -5,10 +5,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/example/go-frame/pkg/class/exception"
-	"github.com/example/go-frame/pkg/cli/tag"
-	"github.com/example/go-frame/pkg/library/arraykit"
-	"github.com/example/go-frame/pkg/library/stringkit"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/cli/tag"
+	"github.com/mizuki1412/go-frame/pkg/library/arraykit"
+	"github.com/mizuki1412/go-frame/pkg/library/stringkit"
 )
 
 var refPrefix = "#/components/schemas/"

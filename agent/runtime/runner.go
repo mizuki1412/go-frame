@@ -21,12 +21,12 @@ import (
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/schema"
-	"github.com/example/go-frame/agent/runtime/sessionstore"
-	"github.com/example/go-frame/agent/tools"
-	"github.com/example/go-frame/pkg/class/exception"
-	"github.com/example/go-frame/pkg/cli/configkey"
-	"github.com/example/go-frame/pkg/service/configkit"
-	"github.com/example/go-frame/pkg/service/logkit"
+	"github.com/mizuki1412/go-frame/agent/runtime/sessionstore"
+	"github.com/mizuki1412/go-frame/agent/tools"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
+	"github.com/mizuki1412/go-frame/pkg/service/configkit"
+	"github.com/mizuki1412/go-frame/pkg/service/logkit"
 )
 
 // agentInstruction agent 系统指令：明确告知其拥有文件系统/技能工具，

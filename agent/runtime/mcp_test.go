@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/example/go-frame/pkg/cli/configkey"
-	"github.com/example/go-frame/pkg/service/configkit"
+	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
+	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 )
 
 func TestSanitizeToolName(t *testing.T) {

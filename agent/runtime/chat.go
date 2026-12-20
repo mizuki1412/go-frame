@@ -9,7 +9,7 @@ import (
 
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
-	"github.com/example/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
 )
 
 // ChatCompletion 一次性文本补全（系统提示 + 单条用户消息，无工具无历史）。
@@ -37,9 +37,9 @@ func ChatCompletion(ctx context.Context, system, user string, temperature float3
 }
 
 // ChatCompletionVision 一次性多模态补全：系统提示 + 用户文本 + 本地图片附件
-//（base64 data URL 内联）。供截图解读等场景复用 llm.* 配置，不向调用方暴露
+// （base64 data URL 内联）。供截图解读等场景复用 llm.* 配置，不向调用方暴露
 // eino 类型。imagePaths 为本地图片路径（png/jpg）；temperature < 0 表示不设置
-//（用服务端默认）。要求所配模型支持图片输入。
+// （用服务端默认）。要求所配模型支持图片输入。
 func ChatCompletionVision(ctx context.Context, system, user string, imagePaths []string, temperature float32) (string, error) {
 	cm, err := NewChatModel()
 	if err != nil {

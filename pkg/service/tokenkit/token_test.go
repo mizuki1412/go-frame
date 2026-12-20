@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/example/go-frame/pkg/cli/configkey"
-	"github.com/example/go-frame/pkg/library/jsonkit"
-	"github.com/example/go-frame/pkg/service/configkit"
+	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
+	"github.com/mizuki1412/go-frame/pkg/library/jsonkit"
+	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 )
 
 // newTestTokenkit 把后端切到内存并重置配置，使每个用例互相隔离。

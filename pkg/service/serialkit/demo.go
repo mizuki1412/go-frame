@@ -2,8 +2,8 @@ package serialkit
 
 import (
 	"github.com/albenik/go-serial/v2"
-	"github.com/example/go-frame/pkg/library/bytekit"
-	"github.com/example/go-frame/pkg/service/logkit"
+	"github.com/mizuki1412/go-frame/pkg/library/bytekit"
+	"github.com/mizuki1412/go-frame/pkg/service/logkit"
 )
 
 func Demo() {

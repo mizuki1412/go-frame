@@ -3,9 +3,9 @@ package cronkit
 import (
 	"sync"
 
-	"github.com/example/go-frame/pkg/class/exception"
-	"github.com/example/go-frame/pkg/library/c"
-	"github.com/example/go-frame/pkg/library/timekit"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/library/c"
+	"github.com/mizuki1412/go-frame/pkg/library/timekit"
 	"github.com/robfig/cron/v3"
 )
 

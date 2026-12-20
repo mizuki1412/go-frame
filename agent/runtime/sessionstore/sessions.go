@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/cloudwego/eino/schema"
-	"github.com/example/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
 )
 
 // SessionStore 基于本地目录的会话历史持久化：

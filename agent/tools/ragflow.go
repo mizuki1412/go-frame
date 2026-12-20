@@ -13,10 +13,10 @@ import (
 
 	"github.com/cloudwego/eino/components/tool"
 	toolutils "github.com/cloudwego/eino/components/tool/utils"
-	"github.com/example/go-frame/pkg/class/exception"
-	"github.com/example/go-frame/pkg/cli/configkey"
-	"github.com/example/go-frame/pkg/service/configkit"
-	"github.com/example/go-frame/pkg/service/logkit"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
+	"github.com/mizuki1412/go-frame/pkg/service/configkit"
+	"github.com/mizuki1412/go-frame/pkg/service/logkit"
 )
 
 // ragSearchToolName 知识库检索工具名

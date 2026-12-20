@@ -3,8 +3,8 @@ package middleware
 import (
 	"net/http"
 
-	"github.com/example/go-frame/pkg/service/restkit/context"
-	"github.com/example/go-frame/pkg/service/restkit/router"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/context"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/router"
 )
 
 // MaxBody 限制请求体大小（字节）。超限后任何读取 body 的动作都会报错，

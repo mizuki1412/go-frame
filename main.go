@@ -1,10 +1,10 @@
 package main
 
 import (
-	"github.com/example/go-frame/cmd"
-	"github.com/example/go-frame/mod/user"
-	"github.com/example/go-frame/pkg/cli"
-	"github.com/example/go-frame/pkg/service/restkit"
+	"github.com/mizuki1412/go-frame/cmd"
+	"github.com/mizuki1412/go-frame/mod/user"
+	"github.com/mizuki1412/go-frame/pkg/cli"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit"
 	"github.com/spf13/cobra"
 )
 

@@ -3,7 +3,7 @@ package model
 import (
 	"database/sql/driver"
 
-	"github.com/example/go-frame/pkg/class"
+	"github.com/mizuki1412/go-frame/pkg/class"
 	"github.com/spf13/cast"
 )
 

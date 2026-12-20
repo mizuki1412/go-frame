@@ -10,13 +10,13 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/example/go-frame/pkg/class/exception"
-	"github.com/example/go-frame/pkg/cli/configkey"
-	"github.com/example/go-frame/pkg/library/cryptokit"
-	"github.com/example/go-frame/pkg/service/configkit"
-	"github.com/example/go-frame/pkg/service/restkit/context"
-	"github.com/example/go-frame/pkg/service/restkit/router"
 	"github.com/gin-gonic/gin"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
+	"github.com/mizuki1412/go-frame/pkg/library/cryptokit"
+	"github.com/mizuki1412/go-frame/pkg/service/configkit"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/context"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/router"
 )
 
 // 测试密钥只生成一次（RSA 密钥生成较慢），注入 configkit 供密钥懒加载使用

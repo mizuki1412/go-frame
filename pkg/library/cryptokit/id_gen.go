@@ -2,7 +2,7 @@ package cryptokit
 
 import (
 	"fmt"
-	"github.com/example/go-frame/pkg/library/mathkit"
+	"github.com/mizuki1412/go-frame/pkg/library/mathkit"
 	"github.com/rs/xid"
 	"strings"
 )

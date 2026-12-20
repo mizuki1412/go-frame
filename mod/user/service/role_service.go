@@ -4,13 +4,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/example/go-frame/mod/user/dao/privilegedao"
-	"github.com/example/go-frame/mod/user/dao/roledao"
-	"github.com/example/go-frame/mod/user/dao/userdao"
-	"github.com/example/go-frame/mod/user/dao/userroledao"
-	"github.com/example/go-frame/mod/user/model"
-	"github.com/example/go-frame/pkg/class"
-	"github.com/example/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/mod/user/dao/privilegedao"
+	"github.com/mizuki1412/go-frame/mod/user/dao/roledao"
+	"github.com/mizuki1412/go-frame/mod/user/dao/userdao"
+	"github.com/mizuki1412/go-frame/mod/user/dao/userroledao"
+	"github.com/mizuki1412/go-frame/mod/user/model"
+	"github.com/mizuki1412/go-frame/pkg/class"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
 )
 
 func ListAllPrivileges() []*model.PrivilegeConstant {

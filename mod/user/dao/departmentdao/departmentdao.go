@@ -3,8 +3,8 @@ package departmentdao
 import (
 	"fmt"
 
-	"github.com/example/go-frame/mod/user/model"
-	"github.com/example/go-frame/pkg/service/sqlkit"
+	"github.com/mizuki1412/go-frame/mod/user/model"
+	"github.com/mizuki1412/go-frame/pkg/service/sqlkit"
 )
 
 type Dao struct {

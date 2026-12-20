@@ -4,12 +4,12 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/example/go-frame/mod/user/model"
-	"github.com/example/go-frame/mod/user/service"
-	"github.com/example/go-frame/pkg/class"
-	"github.com/example/go-frame/pkg/class/exception"
-	"github.com/example/go-frame/pkg/service/restkit/context"
-	"github.com/example/go-frame/pkg/service/tokenkit"
+	"github.com/mizuki1412/go-frame/mod/user/model"
+	"github.com/mizuki1412/go-frame/mod/user/service"
+	"github.com/mizuki1412/go-frame/pkg/class"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/context"
+	"github.com/mizuki1412/go-frame/pkg/service/tokenkit"
 )
 
 // ScopeApp 业务端 token 域。与管理端共用同一套会话存储，靠 scope 隔离，

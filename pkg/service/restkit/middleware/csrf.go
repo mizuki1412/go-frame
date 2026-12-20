@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/example/go-frame/pkg/service/restkit/context"
-	"github.com/example/go-frame/pkg/service/restkit/router"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/context"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/router"
 )
 
 // CsrfGuard 防 CSRF：写请求（非 GET/HEAD/OPTIONS）必须把会话令牌放在请求头。

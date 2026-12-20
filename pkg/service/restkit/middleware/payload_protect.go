@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/example/go-frame/pkg/service/restkit/context"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/context"
 )
 
 // ProtectPayloadCrypto 按路径前缀对敏感路由启用报文加解密（配合 EnablePayloadCrypto 的公钥下发端点使用）。

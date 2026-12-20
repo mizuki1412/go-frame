@@ -2,8 +2,8 @@ package context
 
 import (
 	"database/sql/driver"
-	"github.com/example/go-frame/pkg/class"
 	"github.com/go-playground/validator/v10"
+	"github.com/mizuki1412/go-frame/pkg/class"
 	"reflect"
 )
 

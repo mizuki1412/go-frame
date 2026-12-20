@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"github.com/cloudwego/eino/schema"
-	"github.com/example/go-frame/pkg/cli/configkey"
-	"github.com/example/go-frame/pkg/service/configkit"
+	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
+	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 )
 
 // PerfData 会话性能数据：perf.json 的顶层就是一个调用事件数组，

@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/example/go-frame/pkg/service/restkit/context"
 	"github.com/gin-gonic/gin"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/context"
 )
 
 func TestCsrfPass(t *testing.T) {

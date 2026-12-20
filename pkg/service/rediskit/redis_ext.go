@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/example/go-frame/pkg/library/jsonkit"
+	"github.com/mizuki1412/go-frame/pkg/library/jsonkit"
 	"github.com/redis/go-redis/v9"
 	"github.com/spf13/cast"
 )

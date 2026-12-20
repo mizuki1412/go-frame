@@ -8,11 +8,11 @@ import (
 	"strings"
 
 	"github.com/cloudwego/eino/adk"
-	"github.com/example/go-frame/agent/runtime"
-	"github.com/example/go-frame/agent/runtime/sessionstore"
-	"github.com/example/go-frame/pkg/cli/configkey"
-	"github.com/example/go-frame/pkg/service/configkit"
-	"github.com/example/go-frame/pkg/service/logkit"
+	"github.com/mizuki1412/go-frame/agent/runtime"
+	"github.com/mizuki1412/go-frame/agent/runtime/sessionstore"
+	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
+	"github.com/mizuki1412/go-frame/pkg/service/configkit"
+	"github.com/mizuki1412/go-frame/pkg/service/logkit"
 	"github.com/spf13/cobra"
 )
 

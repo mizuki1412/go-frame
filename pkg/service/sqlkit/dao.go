@@ -4,11 +4,11 @@ import (
 	"context"
 	"database/sql"
 
-	"github.com/example/go-frame/pkg/class/const/sqlconst"
-	"github.com/example/go-frame/pkg/class/exception"
-	"github.com/example/go-frame/pkg/library/jsonkit"
-	"github.com/example/go-frame/pkg/service/logkit"
 	"github.com/jmoiron/sqlx"
+	"github.com/mizuki1412/go-frame/pkg/class/const/sqlconst"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/library/jsonkit"
+	"github.com/mizuki1412/go-frame/pkg/service/logkit"
 )
 
 // LogicDelVal 全局逻辑删除的 value

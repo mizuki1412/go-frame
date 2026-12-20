@@ -3,7 +3,7 @@ package sqlkit
 import (
 	"strings"
 
-	"github.com/example/go-frame/pkg/class/const/sqlconst"
+	"github.com/mizuki1412/go-frame/pkg/class/const/sqlconst"
 	"github.com/spf13/cast"
 )
 

@@ -4,10 +4,10 @@ import (
 	"log"
 
 	MQTT "github.com/eclipse/paho.mqtt.golang"
-	"github.com/example/go-frame/pkg/library/timekit"
-	"github.com/example/go-frame/pkg/service/configkit"
-	"github.com/example/go-frame/pkg/service/logkit"
-	"github.com/example/go-frame/pkg/service/mqttkit"
+	"github.com/mizuki1412/go-frame/pkg/library/timekit"
+	"github.com/mizuki1412/go-frame/pkg/service/configkit"
+	"github.com/mizuki1412/go-frame/pkg/service/logkit"
+	"github.com/mizuki1412/go-frame/pkg/service/mqttkit"
 	"github.com/spf13/cast"
 	"github.com/spf13/cobra"
 )

@@ -1,10 +1,10 @@
 package role
 
 import (
-	"github.com/example/go-frame/mod/user/model"
-	"github.com/example/go-frame/pkg/service/restkit/middleware"
-	"github.com/example/go-frame/pkg/service/restkit/openapi"
-	"github.com/example/go-frame/pkg/service/restkit/router"
+	"github.com/mizuki1412/go-frame/mod/user/model"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/middleware"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/openapi"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/router"
 )
 
 func Init(router *router.Router) {

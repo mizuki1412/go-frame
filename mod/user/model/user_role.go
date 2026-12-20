@@ -1,7 +1,7 @@
 package model
 
 import (
-	"github.com/example/go-frame/pkg/class"
+	"github.com/mizuki1412/go-frame/pkg/class"
 )
 
 // UserRole 用户-角色关联表（多对多中间表），组合主键 (userid, roleid)，无逻辑删除。

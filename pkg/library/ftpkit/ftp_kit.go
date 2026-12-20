@@ -2,8 +2,8 @@ package ftpkit
 
 import (
 	"bytes"
-	"github.com/example/go-frame/pkg/class/exception"
 	"github.com/jlaffaye/ftp"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
 	"io"
 	"os"
 	"strconv"

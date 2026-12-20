@@ -3,10 +3,10 @@ package service
 import (
 	"strconv"
 
-	"github.com/example/go-frame/mod/user/dao/departmentdao"
-	"github.com/example/go-frame/mod/user/dao/userdao"
-	"github.com/example/go-frame/mod/user/dao/userroledao"
-	"github.com/example/go-frame/pkg/service/tokenkit"
+	"github.com/mizuki1412/go-frame/mod/user/dao/departmentdao"
+	"github.com/mizuki1412/go-frame/mod/user/dao/userdao"
+	"github.com/mizuki1412/go-frame/mod/user/dao/userroledao"
+	"github.com/mizuki1412/go-frame/pkg/service/tokenkit"
 	"github.com/spf13/cast"
 )
 

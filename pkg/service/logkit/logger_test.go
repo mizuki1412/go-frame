@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/example/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
 )
 
 // withTestConsole 打开控制台开关并把默认 logger 指向丢弃，供回调触发顺序断言

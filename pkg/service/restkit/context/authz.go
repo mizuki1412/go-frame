@@ -3,8 +3,8 @@ package context
 import (
 	"strings"
 
-	"github.com/example/go-frame/pkg/class/exception"
-	"github.com/example/go-frame/pkg/service/tokenkit"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/service/tokenkit"
 )
 
 // 本文件是「当前登录用户能做什么」的函数级入口，与 middleware 的路由级拦截互补：

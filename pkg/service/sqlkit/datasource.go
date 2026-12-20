@@ -10,13 +10,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/example/go-frame/pkg/class/const/sqlconst"
-	"github.com/example/go-frame/pkg/class/exception"
-	"github.com/example/go-frame/pkg/cli/configkey"
-	"github.com/example/go-frame/pkg/library/timekit"
-	"github.com/example/go-frame/pkg/service/configkit"
-	"github.com/example/go-frame/pkg/service/logkit"
 	"github.com/jmoiron/sqlx"
+	"github.com/mizuki1412/go-frame/pkg/class/const/sqlconst"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
+	"github.com/mizuki1412/go-frame/pkg/library/timekit"
+	"github.com/mizuki1412/go-frame/pkg/service/configkit"
+	"github.com/mizuki1412/go-frame/pkg/service/logkit"
 )
 
 type DataSource struct {

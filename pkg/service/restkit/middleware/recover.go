@@ -3,10 +3,10 @@ package middleware
 import (
 	"errors"
 
-	"github.com/example/go-frame/pkg/class/exception"
-	"github.com/example/go-frame/pkg/service/logkit"
-	"github.com/example/go-frame/pkg/service/restkit/context"
-	"github.com/example/go-frame/pkg/service/restkit/router"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/service/logkit"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/context"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/router"
 	"github.com/spf13/cast"
 )
 

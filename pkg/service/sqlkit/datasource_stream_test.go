@@ -8,8 +8,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/example/go-frame/pkg/class/const/sqlconst"
 	"github.com/jmoiron/sqlx"
+	"github.com/mizuki1412/go-frame/pkg/class/const/sqlconst"
 )
 
 // QueryStreamMap 免 DB 单测：内存版 fake driver 返回固定结果集，

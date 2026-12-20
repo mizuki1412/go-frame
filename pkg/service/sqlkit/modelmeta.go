@@ -3,10 +3,10 @@ package sqlkit
 import (
 	"reflect"
 
-	"github.com/example/go-frame/pkg/class"
-	"github.com/example/go-frame/pkg/class/constraints"
-	"github.com/example/go-frame/pkg/class/exception"
-	"github.com/example/go-frame/pkg/cli/tag"
+	"github.com/mizuki1412/go-frame/pkg/class"
+	"github.com/mizuki1412/go-frame/pkg/class/constraints"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/cli/tag"
 )
 
 // ModelMeta 获取model中的tablename和db fields

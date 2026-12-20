@@ -2,7 +2,7 @@ package timecost
 
 import (
 	"fmt"
-	"github.com/example/go-frame/pkg/service/logkit"
+	"github.com/mizuki1412/go-frame/pkg/service/logkit"
 	"time"
 )
 

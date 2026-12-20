@@ -7,9 +7,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/example/go-frame/pkg/class/exception"
-	"github.com/example/go-frame/pkg/service/logkit"
 	"github.com/go-vgo/robotgo/clipboard"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/service/logkit"
 )
 
 // clipboardWriteAll 写入剪贴板文本（供 desk_key_type paste 模式复用）

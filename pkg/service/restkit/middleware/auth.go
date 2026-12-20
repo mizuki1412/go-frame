@@ -4,9 +4,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/example/go-frame/pkg/service/restkit/context"
-	"github.com/example/go-frame/pkg/service/restkit/router"
-	"github.com/example/go-frame/pkg/service/tokenkit"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/context"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/router"
+	"github.com/mizuki1412/go-frame/pkg/service/tokenkit"
 )
 
 // 本文件提供路由级鉴权拦截。链路为：登录态 → 域 → 权限/角色/部门。

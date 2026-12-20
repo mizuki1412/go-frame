@@ -9,8 +9,8 @@ import (
 	"sync"
 	"syscall"
 
-	"github.com/example/go-frame/pkg/class/exception"
 	robotwin "github.com/go-vgo/robotgo/win"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
 	"github.com/tailscale/win"
 	"golang.org/x/sys/windows"
 )

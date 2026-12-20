@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/example/go-frame/pkg/service/restkit/context"
-	"github.com/example/go-frame/pkg/service/tokenkit"
 	"github.com/gin-gonic/gin"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/context"
+	"github.com/mizuki1412/go-frame/pkg/service/tokenkit"
 )
 
 func issueTestToken(t *testing.T, userId string) string {

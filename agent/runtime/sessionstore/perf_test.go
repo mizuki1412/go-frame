@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/cloudwego/eino/schema"
-	"github.com/example/go-frame/pkg/cli/configkey"
-	"github.com/example/go-frame/pkg/service/configkit"
+	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
+	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 )
 
 // newTestStore 在临时目录创建会话存储，并固定 llm.model 便于断言记录出的模型名

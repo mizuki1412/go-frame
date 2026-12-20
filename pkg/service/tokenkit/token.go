@@ -27,9 +27,9 @@ import (
 	"sort"
 	"time"
 
-	"github.com/example/go-frame/pkg/cli/configkey"
-	"github.com/example/go-frame/pkg/library/jsonkit"
-	"github.com/example/go-frame/pkg/service/configkit"
+	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
+	"github.com/mizuki1412/go-frame/pkg/library/jsonkit"
+	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 )
 
 // 逻辑 key 前缀，集中在此避免散落字符串拼接。

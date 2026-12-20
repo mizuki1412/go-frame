@@ -5,8 +5,8 @@ import (
 	"os"
 	"regexp"
 
-	"github.com/example/go-frame/pkg/class/exception"
-	"github.com/example/go-frame/pkg/cli/configkey"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )

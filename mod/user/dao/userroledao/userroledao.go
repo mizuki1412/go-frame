@@ -3,9 +3,9 @@ package userroledao
 import (
 	"time"
 
-	"github.com/example/go-frame/mod/user/dao/roledao"
-	"github.com/example/go-frame/mod/user/model"
-	"github.com/example/go-frame/pkg/service/sqlkit"
+	"github.com/mizuki1412/go-frame/mod/user/dao/roledao"
+	"github.com/mizuki1412/go-frame/mod/user/model"
+	"github.com/mizuki1412/go-frame/pkg/service/sqlkit"
 )
 
 // Dao 用户-角色关联表 sys_user_role。

@@ -3,7 +3,7 @@ package context
 import (
 	"time"
 
-	"github.com/example/go-frame/pkg/service/tokenkit"
+	"github.com/mizuki1412/go-frame/pkg/service/tokenkit"
 	"github.com/spf13/cast"
 )
 

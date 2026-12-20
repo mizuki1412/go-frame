@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/example/go-frame/pkg/service/restkit/context"
 	"github.com/gin-gonic/gin"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/context"
 )
 
 // stubAuthName 模拟一个鉴权中间件函数名（注册期由反射取名字，故需要真实函数）。

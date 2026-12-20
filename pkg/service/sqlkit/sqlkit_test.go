@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/example/go-frame/pkg/class"
-	"github.com/example/go-frame/pkg/class/const/sqlconst"
+	"github.com/mizuki1412/go-frame/pkg/class"
+	"github.com/mizuki1412/go-frame/pkg/class/const/sqlconst"
 )
 
 // 免 DB 的 SQL 生成单测：直接构造 Dao（不触发 DefaultDataSource 连接），

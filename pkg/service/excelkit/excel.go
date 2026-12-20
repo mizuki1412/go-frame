@@ -1,10 +1,10 @@
 package excelkit
 
 import (
-	"github.com/example/go-frame/pkg/class"
-	"github.com/example/go-frame/pkg/class/exception"
-	"github.com/example/go-frame/pkg/library/stringkit"
-	"github.com/example/go-frame/pkg/service/restkit/context"
+	"github.com/mizuki1412/go-frame/pkg/class"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/library/stringkit"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/context"
 	"github.com/spf13/cast"
 	"github.com/xuri/excelize/v2"
 	"strings"

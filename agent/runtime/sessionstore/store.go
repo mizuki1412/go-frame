@@ -9,7 +9,7 @@ import (
 	"sync"
 
 	"github.com/cloudwego/eino/adk"
-	"github.com/example/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
 )
 
 // FileStore 基于本地目录的 CheckPointStore 实现：

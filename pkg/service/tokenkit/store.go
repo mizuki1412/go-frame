@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/example/go-frame/pkg/service/rediskit"
+	"github.com/mizuki1412/go-frame/pkg/service/rediskit"
 )
 
 // 存储后端抽象：配置了 redis.host 时走 Redis（多实例共享登录态），

@@ -14,10 +14,10 @@ Go scaffold for vibe-coding REST services (gin + viper + cobra + sqlx/squirrel +
     ```
     Caveat: on a Windows checkout with `core.autocrlf=true`, `gofmt -l .` lists nearly every file because files are CRLF on disk (repo stores LF). `gofmt -d` shows content-identical diffs — treat that as clean; only real formatting diffs count.
 - Tests: pkg infra (`pkg/class`, `pkg/library/cmdkit`, `pkg/library/cryptokit`, `pkg/library/framekit`, `pkg/service/tokenkit`, `pkg/service/sqlkit`（免 DB 的 SQL 生成单测）, `pkg/service/restkit/context|middleware`（BindForm/中间件单测）, …) plus `agent/runtime`（含 mcp）与 `agent/runtime/sessionstore` and `pkg/cli` (bind_agent_test); mod 侧仅 `mod/user/service`（session_service_test.go），no lint config, no CI.
-- Module path `github.com/example/go-frame` and project name `go-frame` are placeholders; rename (go.mod module path + import prefixes, at minimum) before reuse.
+- Module path `github.com/mizuki1412/go-frame` 为正式发布路径（2026-12-20 起，GitHub 远端 `github.com/mizuki1412/go-frame` 为发布仓库，v1.0.0 起可直接 `go get`）；项目名 `go-frame` 仍为脚手架名称，派生项目自行改名时模块路径与 import 前缀一并处理。
 - Go toolchain: go 1.27.0 (go.mod `go 1.27.0`).
 - Business modules: `mod/user/`, `mod/common/`（文件上传/下载/列表/删除，存储在 project.dir 下 common/，路径校验在 service.safeRelPath）. Agent runtime lives outside `mod/` in `agent/` (infra-like, may not be imported by `mod/*`).
-- **`mod/*` 对下游项目只作代码参考，禁止被下游项目直接 import**（2026-11-21 起）：下游项目要用某个 mod，必须把该 mod 目录整体复制到项目自己的 `mod/` 下（连同其传递依赖的 mod），并把 import 前缀改写为项目自身模块路径后维护；`pkg/*` 仍作为框架库正常引用。已有实践：plm-server 复制了 `mod/user` + `mod/common` 为 `plm/mod/user` + `plm/mod/common`，不再引用 `github.com/example/go-frame/mod/*`。
+- **`mod/*` 对下游项目只作代码参考，禁止被下游项目直接 import**（2026-11-21 起）：下游项目要用某个 mod，必须把该 mod 目录整体复制到项目自己的 `mod/` 下（连同其传递依赖的 mod），并把 import 前缀改写为项目自身模块路径后维护；`pkg/*` 仍作为框架库正常引用。已有实践：plm-server 复制了 `mod/user` + `mod/common` 为 `plm/mod/user` + `plm/mod/common`，不再引用 `github.com/mizuki1412/go-frame/mod/*`。
 
 ## Layout
 

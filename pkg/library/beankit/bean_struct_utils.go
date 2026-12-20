@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/example/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
 	"github.com/spf13/cast"
 )
 

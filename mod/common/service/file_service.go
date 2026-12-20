@@ -6,12 +6,12 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/example/go-frame/mod/common/model"
-	"github.com/example/go-frame/pkg/class"
-	"github.com/example/go-frame/pkg/class/exception"
-	"github.com/example/go-frame/pkg/library/cryptokit"
-	"github.com/example/go-frame/pkg/library/filekit"
-	"github.com/example/go-frame/pkg/service/storagekit"
+	"github.com/mizuki1412/go-frame/mod/common/model"
+	"github.com/mizuki1412/go-frame/pkg/class"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/library/cryptokit"
+	"github.com/mizuki1412/go-frame/pkg/library/filekit"
+	"github.com/mizuki1412/go-frame/pkg/service/storagekit"
 )
 
 // 路径安全基线：所有接口只允许操作 project.dir 下的 common/ 目录，

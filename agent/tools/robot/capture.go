@@ -8,9 +8,9 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/example/go-frame/pkg/class/exception"
-	"github.com/example/go-frame/pkg/service/logkit"
 	robotwin "github.com/go-vgo/robotgo/win"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/service/logkit"
 	"github.com/tailscale/win"
 )
 

@@ -5,11 +5,11 @@ import (
 	"time"
 
 	"github.com/Masterminds/squirrel"
-	"github.com/example/go-frame/mod/user/dao/departmentdao"
-	"github.com/example/go-frame/mod/user/dao/userroledao"
-	"github.com/example/go-frame/mod/user/model"
-	"github.com/example/go-frame/pkg/library/stringkit"
-	"github.com/example/go-frame/pkg/service/sqlkit"
+	"github.com/mizuki1412/go-frame/mod/user/dao/departmentdao"
+	"github.com/mizuki1412/go-frame/mod/user/dao/userroledao"
+	"github.com/mizuki1412/go-frame/mod/user/model"
+	"github.com/mizuki1412/go-frame/pkg/library/stringkit"
+	"github.com/mizuki1412/go-frame/pkg/service/sqlkit"
 )
 
 type Dao struct {

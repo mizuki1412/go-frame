@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/example/go-frame/pkg/class/exception"
 	"github.com/gin-gonic/gin"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
 )
 
 // doPanic 起一个挂 Recover 的引擎，handler 按给定值 panic。

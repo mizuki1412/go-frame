@@ -1,9 +1,9 @@
 package ipkit
 
 import (
-	"github.com/example/go-frame/pkg/class/exception"
-	"github.com/example/go-frame/pkg/library/bytekit"
-	"github.com/example/go-frame/pkg/library/regexkit"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/library/bytekit"
+	"github.com/mizuki1412/go-frame/pkg/library/regexkit"
 	"github.com/spf13/cast"
 	"strings"
 )

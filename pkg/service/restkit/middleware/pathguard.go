@@ -3,9 +3,9 @@ package middleware
 import (
 	"strconv"
 
-	"github.com/example/go-frame/pkg/service/restkit/context"
-	"github.com/example/go-frame/pkg/service/restkit/router"
-	"github.com/example/go-frame/pkg/service/tokenkit"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/context"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/router"
+	"github.com/mizuki1412/go-frame/pkg/service/tokenkit"
 )
 
 // GuardRule 一条路径守卫规则：命中后要求 perm，Label 只用于错误提示。

@@ -6,10 +6,10 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/example/go-frame/pkg/class"
-	"github.com/example/go-frame/pkg/class/constraints"
-	"github.com/example/go-frame/pkg/class/exception"
 	"github.com/jmoiron/sqlx"
+	"github.com/mizuki1412/go-frame/pkg/class"
+	"github.com/mizuki1412/go-frame/pkg/class/constraints"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
 )
 
 // schemaNamePattern 合法 schema 名：字母/下划线开头，仅含字母数字下划线。

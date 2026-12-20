@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/example/go-frame/pkg/service/logkit"
-	"github.com/example/go-frame/pkg/service/storagekit"
 	"github.com/gin-gonic/gin/render"
+	"github.com/mizuki1412/go-frame/pkg/service/logkit"
+	"github.com/mizuki1412/go-frame/pkg/service/storagekit"
 )
 
 type RestRet struct {

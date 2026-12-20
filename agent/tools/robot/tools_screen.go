@@ -6,9 +6,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/example/go-frame/pkg/class/exception"
-	"github.com/example/go-frame/pkg/service/logkit"
 	robotwin "github.com/go-vgo/robotgo/win"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/service/logkit"
 )
 
 // screenshotInput desk_screenshot 工具入参：windowId、屏幕区域、全屏三种取景

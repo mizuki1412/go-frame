@@ -5,15 +5,15 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/example/go-frame/pkg/class/const/httpconst"
-	"github.com/example/go-frame/pkg/class/exception"
-	"github.com/example/go-frame/pkg/cli/configkey"
-	"github.com/example/go-frame/pkg/cli/tag"
-	"github.com/example/go-frame/pkg/library/jsonkit"
-	"github.com/example/go-frame/pkg/library/stringkit"
-	"github.com/example/go-frame/pkg/service/configkit"
-	"github.com/example/go-frame/pkg/service/logkit"
-	"github.com/example/go-frame/pkg/service/restkit/context"
+	"github.com/mizuki1412/go-frame/pkg/class/const/httpconst"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
+	"github.com/mizuki1412/go-frame/pkg/cli/tag"
+	"github.com/mizuki1412/go-frame/pkg/library/jsonkit"
+	"github.com/mizuki1412/go-frame/pkg/library/stringkit"
+	"github.com/mizuki1412/go-frame/pkg/service/configkit"
+	"github.com/mizuki1412/go-frame/pkg/service/logkit"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/context"
 )
 
 var Doc *ApiDocV3

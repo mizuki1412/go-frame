@@ -8,8 +8,8 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/example/go-frame/pkg/class/exception"
 	"github.com/gin-gonic/gin"
+	"github.com/mizuki1412/go-frame/pkg/class/exception"
 )
 
 // newTestContext 构造带请求的 gin 测试上下文。

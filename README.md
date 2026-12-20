@@ -8,9 +8,9 @@
 ```go.mod
 module xxx
 
-replace github.com/example/go-frame => ./go-frame
+replace github.com/mizuki1412/go-frame => ./go-frame
 
 require (
-	github.com/example/go-frame v1.0.0
+	github.com/mizuki1412/go-frame v1.0.0
 )
 ```

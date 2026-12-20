@@ -6,7 +6,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/example/go-frame/pkg/library/c"
+	"github.com/mizuki1412/go-frame/pkg/library/c"
 )
 
 // Pool goroutine 池（移植自 GoFrame grpool，MIT）：

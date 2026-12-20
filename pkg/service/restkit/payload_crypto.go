@@ -1,9 +1,9 @@
 package restkit
 
 import (
-	"github.com/example/go-frame/pkg/service/restkit/context"
-	"github.com/example/go-frame/pkg/service/restkit/middleware"
-	"github.com/example/go-frame/pkg/service/restkit/openapi"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/context"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/middleware"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/openapi"
 )
 
 // PayloadPublicKeyPath 公钥下发端点默认路径

@@ -1,4 +1,4 @@
-module github.com/example/go-frame
+module github.com/mizuki1412/go-frame
 
 go 1.27.0
 

@@ -4,8 +4,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/example/go-frame/pkg/library/jsonkit"
-	"github.com/example/go-frame/pkg/service/cachekit"
+	"github.com/mizuki1412/go-frame/pkg/library/jsonkit"
+	"github.com/mizuki1412/go-frame/pkg/service/cachekit"
 )
 
 // 本文件提供「当前登录用户能做什么」的判定能力，与 token.go 的会话管理同属一个包：
