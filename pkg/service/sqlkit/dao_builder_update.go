@@ -74,6 +74,15 @@ func (dao UpdateDao[T]) Set(column string, value interface{}) UpdateDao[T] {
 	dao.builder = dao.builder.Set(dao.modelMeta.escapeName(dao.dataSource, column), value)
 	return dao
 }
+
+// SetMap 批量设置更新列（key 为未转义列名，构建时统一按方言转义）。
+// 列名无法参数化，key 必须来自代码内白名单，禁止直接拼接外部输入。
+func (dao UpdateDao[T]) SetMap(sets map[string]any) UpdateDao[T] {
+	for k, v := range sets {
+		dao = dao.Set(k, v)
+	}
+	return dao
+}
 func (dao UpdateDao[T]) Where(pred interface{}, args ...interface{}) UpdateDao[T] {
 	dao.builder = dao.builder.Where(handlePlaceholderInWhere(dao.dataSource.Driver, pred, args...), args...)
 	return dao

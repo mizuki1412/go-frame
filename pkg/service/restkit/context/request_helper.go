@@ -11,6 +11,16 @@ var CookieTokenKey = "token"
 // BearerPrefix OpenAPI http/bearer scheme 客户端发送 "Bearer <token>"。
 const BearerPrefix = "Bearer "
 
+// Domain 返回当前请求的 scheme://host。反向代理终结 TLS 时以
+// X-Forwarded-Proto 为准（大小写不敏感），用于拼绝对 URL/回调地址。
+func (ctx *Context) Domain() string {
+	scheme := "http"
+	if ctx.Request.TLS != nil || strings.EqualFold(ctx.Request.Header.Get("X-Forwarded-Proto"), "https") {
+		scheme = "https"
+	}
+	return scheme + "://" + ctx.Request.Host
+}
+
 // TokenCookie 配置项。可在应用启动时通过 configkit 覆盖，或直接赋值。
 // - Domain: cookie 作用域名。为空时用请求 Host 的域名。
 // - Secure: 是否仅 HTTPS 传输。生产环境应为 true。

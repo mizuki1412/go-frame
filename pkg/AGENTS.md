@@ -16,6 +16,14 @@
 | `cmdkit.TerminalWidth` / `TruncateWidth` / `DisplayWidth` | `pkg/library/cmdkit/multiprogress.go` | 供上层复用本包宽度语义的导出助手：`TerminalWidth(w io.Writer) int` 实时读终端列数（`w` 非 `*os.File` 或取不到尺寸时返回 0，调用方应视为「宽度未知」走自己的兜底）；`TruncateWidth(s, w)` 按显示宽度截断（东亚宽字符 2 列，超宽以 `…` 结尾）；`DisplayWidth(s)` 显示列数。上层自行拼装状态行时用它们截断，**不必各自引入终端探测依赖** |
 | `logkit.OnConsoleWrite` / `OnConsoleWritten` | `pkg/service/logkit/logger.go` | 控制台日志写前/写后回调（成对触发，仅 `log.console` 开启时）：供「固定状态行」类界面形成「擦除 → 外部输出 → 重绘」的确定性互斥，无需靠时间窗口兜底（历史缺陷：只有写前回调时，擦除与日志真正落屏之间有时间差，别的 goroutine 会把状态块画回来）。回调内不应再写控制台日志（会递归触发）；`InfoFile` 不触发 |
 
+| `middleware.SharedSecret(name, getSecret)` | `pkg/service/restkit/middleware/secret.go` | 内部触发接口（定时任务/数据修复等无登录态路由）共享密钥校验：query/表单参数常量时间比对，配置为空放行 |
+| `context.Context.Domain()` | `pkg/service/restkit/context/request_helper.go` | 当前请求 `scheme://host`（尊重 `X-Forwarded-Proto`），拼绝对 URL/回调地址用 |
+| `sqlkit.UpdateDao.SetMap(map)` | `pkg/service/sqlkit/dao_builder_update.go` | 批量 SET，列名按方言转义；key 必须来自代码白名单（列名不能参数化） |
+| `timekit.StartOfDay/StartOfDayTs/WeekStart/NextWeekday` | `pkg/library/timekit/time.go` | 按全局时区算日界/周界（周一为周首），替代各业务重复的 todayMidnight/lastMonday |
+| `stringkit.RandomDigits/RandomAlnum/RandomString` | `pkg/library/stringkit/rand.go` | crypto/rand 随机串（验证码/邀请码/盐）；mathkit 的 rand 是 math/rand，安全场景勿用 |
+| `cryptokit.CheckPwdWithLegacy` | `pkg/library/cryptokit/crypto.go` | 自定义存量哈希（如带盐 MD5）校验并返回是否需升级 bcrypt，替代登录处手写懒升级 |
+| sqlkit 驱动自动注册 | `pkg/service/sqlkit/drivers.go` | mysql/pq 驱动随 sqlkit 包注册，业务 main 无需再 blank import |
+
 ## 新增 kit / 配置键家族接线清单
 
 1. 配置键 const 放 `pkg/cli/configkey/<family>.go`（每个键族一个文件）。

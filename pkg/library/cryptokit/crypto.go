@@ -31,10 +31,22 @@ func HashPwd(pwd string) string {
 // 兼容两种格式：bcrypt（$2a$/$2b$ 前缀）直接比对；否则按存量 MD5 比对，
 // 调用方应在 MD5 命中后择机用 HashPwd 重存升级（参见 NeedUpgrade）。
 func CheckPwd(pwd, stored string) bool {
+	ok, _ := CheckPwdWithLegacy(pwd, stored, MD5)
+	return ok
+}
+
+// CheckPwdWithLegacy 校验密码，存量哈希算法由调用方指定（如 PHP 的
+// md5(md5(pwd)+salt)）。bcrypt 直接比对；其余分支按 legacyHash(pwd) 与 stored
+// 比对，并返回 needUpgrade=true，供调用方在命中后用 HashPwd 重存储升级。
+// legacyHash 必须非 nil。
+func CheckPwdWithLegacy(pwd, stored string, legacyHash func(string) string) (ok bool, needUpgrade bool) {
 	if strings.HasPrefix(stored, "$2") {
-		return bcrypt.CompareHashAndPassword([]byte(stored), []byte(pwd)) == nil
+		return bcrypt.CompareHashAndPassword([]byte(stored), []byte(pwd)) == nil, false
 	}
-	return MD5(pwd) == stored
+	if legacyHash == nil {
+		panic(exception.New("cryptokit: legacyHash 不能为空"))
+	}
+	return legacyHash(pwd) == stored, true
 }
 
 // NeedUpgrade 存量哈希是否仍是 MD5、需要升级为 bcrypt。
