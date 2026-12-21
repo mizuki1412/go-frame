@@ -16,6 +16,7 @@ agent/runtime/runner.go       NewRunner — ChatModelAgent + 中间件编排：
 agent/runtime/sessionstore/   会话历史 + perf 事件持久化（history.json / perf.json），session <id> 恢复、resume 恢复 checkpoint
 agent/runtime/mcp.go          MCP 外部工具接入：LoadMCPTools/CloseMCPClients，注册工具名加 "<服务器名>__" 前缀
 agent/tools/ragflow.go        RAGFlow 检索工具（HTTP API，Bearer 认证）
+agent/tools/robot/           Windows 桌面自动化 desk_* 工具集（窗口/截图/键鼠/剪贴板/等待，基于 robotgo/win 无 CGO 子包）；供业务侧经 runtime.RunnerOptions.ExtraTools 注册，非默认启用
 ```
 
 ## 约定
