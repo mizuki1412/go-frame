@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/cloudwego/eino/schema"
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
 	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 )
 
@@ -78,7 +77,7 @@ func NewPerfRecorder(store *SessionStore, sessionID string) *PerfRecorder {
 	r := &PerfRecorder{
 		store:        store,
 		id:           sessionID,
-		model:        configkit.GetString(configkey.LLMModel),
+		model:        configkit.GetString(configkit.LLMModel),
 		pendingTools: make(map[string]toolPending),
 		nextSeq:      1,
 	}

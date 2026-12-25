@@ -14,7 +14,6 @@ import (
 	"github.com/cloudwego/eino/components/tool"
 	toolutils "github.com/cloudwego/eino/components/tool/utils"
 	"github.com/mizuki1412/go-frame/pkg/class/exception"
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
 	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 	"github.com/mizuki1412/go-frame/pkg/service/logkit"
 )
@@ -54,8 +53,8 @@ type ragflowChunk struct {
 // newRagSearchTool 创建 RAGFlow 知识库检索工具；ragflow.baseUrl 或
 // ragflow.datasetIds 未配置时返回 (nil, nil)，表示不启用该工具。
 func NewRagSearchTool() (tool.InvokableTool, error) {
-	if configkit.GetString(configkey.RagflowBaseUrl) == "" ||
-		configkit.GetString(configkey.RagflowDatasetIds) == "" {
+	if configkit.GetString(RagflowBaseUrl) == "" ||
+		configkit.GetString(RagflowDatasetIds) == "" {
 		return nil, nil
 	}
 	t, err := toolutils.InferTool(ragSearchToolName,
@@ -81,25 +80,25 @@ func ragSearch(ctx context.Context, in ragSearchInput) (ragSearchOutput, error) 
 		"question":                 in.Question,
 		"dataset_ids":              ragflowDatasetIds(),
 		"page":                     1,
-		"page_size":                configkit.GetInt(configkey.RagflowPageSize, 5),
-		"similarity_threshold":     getFloatConfig(configkey.RagflowSimilarityThreshold, 0.2),
-		"vector_similarity_weight": getFloatConfig(configkey.RagflowVectorSimilarityWeight, 0.3),
-		"knn_top_k":                configkit.GetInt(configkey.RagflowKnnTopK, 1024),
-		"keyword":                  configkit.GetBool(configkey.RagflowKeyword, false),
+		"page_size":                configkit.GetInt(RagflowPageSize, 5),
+		"similarity_threshold":     getFloatConfig(RagflowSimilarityThreshold, 0.2),
+		"vector_similarity_weight": getFloatConfig(RagflowVectorSimilarityWeight, 0.3),
+		"knn_top_k":                configkit.GetInt(RagflowKnnTopK, 1024),
+		"keyword":                  configkit.GetBool(RagflowKeyword, false),
 	})
 	if err != nil {
 		return ragSearchOutput{}, exception.New("构造检索请求失败: " + err.Error())
 	}
 
-	url := strings.TrimSuffix(configkit.GetString(configkey.RagflowBaseUrl), "/") + "/api/v1/retrieval"
+	url := strings.TrimSuffix(configkit.GetString(RagflowBaseUrl), "/") + "/api/v1/retrieval"
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(reqBody))
 	if err != nil {
 		return ragSearchOutput{}, exception.New("构造检索请求失败: " + err.Error())
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
-	httpReq.Header.Set("Authorization", "Bearer "+configkit.GetString(configkey.RagflowApiKey))
+	httpReq.Header.Set("Authorization", "Bearer "+configkit.GetString(RagflowApiKey))
 
-	timeout := time.Duration(configkit.GetInt(configkey.RagflowTimeoutSeconds, 30)) * time.Second
+	timeout := time.Duration(configkit.GetInt(RagflowTimeoutSeconds, 30)) * time.Second
 	httpResp, err := (&http.Client{Timeout: timeout}).Do(httpReq)
 	if err != nil {
 		return ragSearchOutput{}, exception.New("请求 RAGFlow 失败: " + err.Error())
@@ -124,7 +123,7 @@ func ragSearch(ctx context.Context, in ragSearchInput) (ragSearchOutput, error) 
 
 // ragflowDatasetIds 解析配置的知识库 ID 列表（英文逗号分隔，去空白）
 func ragflowDatasetIds() []string {
-	raw := strings.Split(configkit.GetString(configkey.RagflowDatasetIds), ",")
+	raw := strings.Split(configkit.GetString(RagflowDatasetIds), ",")
 	ids := make([]string, 0, len(raw))
 	for _, id := range raw {
 		if id = strings.TrimSpace(id); id != "" {

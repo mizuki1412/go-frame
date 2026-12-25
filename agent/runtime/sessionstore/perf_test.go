@@ -9,15 +9,14 @@ import (
 	"time"
 
 	"github.com/cloudwego/eino/schema"
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
 	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 )
 
 // newTestStore 在临时目录创建会话存储，并固定 llm.model 便于断言记录出的模型名
 func newTestStore(t *testing.T) *SessionStore {
 	t.Helper()
-	configkit.Set(configkey.LLMModel, "deepseek-v4")
-	t.Cleanup(func() { configkit.Set(configkey.LLMModel, "") })
+	configkit.Set(configkit.LLMModel, "deepseek-v4")
+	t.Cleanup(func() { configkit.Set(configkit.LLMModel, "") })
 	s, err := NewSessionStore(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -182,7 +181,7 @@ func TestPerfRecorderResumesSeq(t *testing.T) {
 // 中断时结算进行中的调用：工具调用与模型调用按中断时刻截止并标记 interrupted，
 // 计时归零，不会把用户中断期间的空闲时间算进耗时
 func TestPerfRecorderInterrupt(t *testing.T) {
-	configkit.Set(configkey.LLMModel, "m")
+	configkit.Set(configkit.LLMModel, "m")
 
 	// 工具执行中被中断
 	r := NewPerfRecorder(nil, "s3")
@@ -234,7 +233,7 @@ func TestLLMMode(t *testing.T) {
 
 // 摘要从事件数组汇总，包含深度思考次数
 func TestPerfRecorderSummary(t *testing.T) {
-	configkit.Set(configkey.LLMModel, "m")
+	configkit.Set(configkit.LLMModel, "m")
 	r := NewPerfRecorder(nil, "s5")
 	r.data = PerfData{
 		{Type: PerfTypeLLM, Mode: PerfModeThinking, DurationMs: 1000, TotalTokens: 100},

@@ -3,7 +3,6 @@ package storagekit
 import (
 	"github.com/mizuki1412/go-frame/pkg/class"
 	"github.com/mizuki1412/go-frame/pkg/class/exception"
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
 	"github.com/mizuki1412/go-frame/pkg/library/filekit"
 	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 )
@@ -17,7 +16,7 @@ func GetFullPath(path string) string {
 	if path[0] != '/' {
 		path = "/" + path
 	}
-	p := configkit.GetString(configkey.ProjectDir, ".") + path
+	p := configkit.GetString(configkit.ProjectDir, ".") + path
 	return p
 }
 

@@ -1,15 +1,13 @@
 package middleware
 
 import (
+	"github.com/mizuki1412/go-frame/pkg/service/configkit"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/context"
+	"github.com/mizuki1412/go-frame/pkg/service/restkit/router"
 	"net"
 	"net/http"
 	"net/url"
 	"strings"
-
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
-	"github.com/mizuki1412/go-frame/pkg/service/configkit"
-	"github.com/mizuki1412/go-frame/pkg/service/restkit/context"
-	"github.com/mizuki1412/go-frame/pkg/service/restkit/router"
 )
 
 // Cors 跨域中间件。
@@ -20,7 +18,7 @@ import (
 // 白名单为空时只放行同主机（忽略端口，兼容本地多端口开发与反向代理）；
 // 前后端跨站部署时必须在配置里显式列出完整 Origin（如 https://admin.example.com）。
 func Cors() router.Handler {
-	allowOrigins := parseCorsAllowOrigins(configkit.GetString(configkey.RestCorsAllowOrigins, ""))
+	allowOrigins := parseCorsAllowOrigins(configkit.GetString(RestCorsAllowOrigins, ""))
 	return func(c *context.Context) {
 		origin := strings.TrimSpace(c.Request.Header.Get("Origin"))
 		if origin != "" && corsOriginAllowed(origin, c.Request.Host, allowOrigins) {

@@ -3,7 +3,6 @@ package rediskit
 import (
 	"context"
 	"github.com/mizuki1412/go-frame/pkg/class/exception"
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
 	"github.com/mizuki1412/go-frame/pkg/library/jsonkit"
 	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 	"github.com/mizuki1412/go-frame/pkg/service/logkit"
@@ -20,9 +19,9 @@ func Instance() *redis.Client {
 	if client == nil {
 		once.Do(func() {
 			client = redis.NewClient(&redis.Options{
-				Addr:     configkit.GetString(configkey.RedisHost) + ":" + configkit.GetString(configkey.RedisPort, "6379"),
-				Password: configkit.GetString(configkey.RedisPwd),
-				DB:       cast.ToInt(configkit.GetString(configkey.RedisDB, "0")),
+				Addr:     configkit.GetString(RedisHost) + ":" + configkit.GetString(RedisPort, "6379"),
+				Password: configkit.GetString(RedisPwd),
+				DB:       cast.ToInt(configkit.GetString(RedisDB, "0")),
 			})
 		})
 	}
@@ -30,7 +29,7 @@ func Instance() *redis.Client {
 }
 
 func HasConfig() bool {
-	return configkit.Exist(configkey.RedisHost)
+	return configkit.Exist(RedisHost)
 }
 
 func Get(ctx context.Context, key string, defaultVal string) string {
@@ -69,7 +68,7 @@ func Expire(ctx context.Context, key string, expire time.Duration) {
 }
 
 func GetKeyWithPrefix(key string) string {
-	p := configkit.GetString(configkey.RedisPrefix)
+	p := configkit.GetString(RedisPrefix)
 	if p == "" {
 		return key
 	} else {

@@ -16,7 +16,6 @@ import (
 	"github.com/mark3labs/mcp-go/v2/client"
 	"github.com/mark3labs/mcp-go/v2/mcp"
 	"github.com/mizuki1412/go-frame/pkg/class/exception"
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
 	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 	"github.com/mizuki1412/go-frame/pkg/service/logkit"
 )
@@ -59,7 +58,7 @@ var mcpLoadedClients []*client.Client
 // 以避免跨服务器及与内置工具的命名冲突。未配置时返回 (nil, nil)；
 // 单个服务器连接/初始化失败仅记录日志并跳过，不阻断 agent 启动。
 func LoadMCPTools(ctx context.Context) ([]tool.BaseTool, error) {
-	servers := configkit.GetStringMap(configkey.McpServers)
+	servers := configkit.GetStringMap(McpServers)
 	if len(servers) == 0 {
 		return nil, nil
 	}

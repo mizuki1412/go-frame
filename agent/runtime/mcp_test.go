@@ -2,10 +2,8 @@ package runtime
 
 import (
 	"context"
-	"testing"
-
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
 	"github.com/mizuki1412/go-frame/pkg/service/configkit"
+	"testing"
 )
 
 func TestSanitizeToolName(t *testing.T) {
@@ -39,8 +37,8 @@ func TestExpandEnv(t *testing.T) {
 }
 
 func TestLoadMCPToolsUnset(t *testing.T) {
-	configkit.Set(configkey.McpServers, nil)
-	t.Cleanup(func() { configkit.Set(configkey.McpServers, nil) })
+	configkit.Set(McpServers, nil)
+	t.Cleanup(func() { configkit.Set(McpServers, nil) })
 
 	tools, err := LoadMCPTools(context.Background())
 	if err != nil {
@@ -54,12 +52,12 @@ func TestLoadMCPToolsUnset(t *testing.T) {
 // TestLoadMCPToolsSkipsBadServers 验证单个 server 配置错误（未知 transport、
 // 不存在的命令）只跳过该 server，不影响整体加载
 func TestLoadMCPToolsSkipsBadServers(t *testing.T) {
-	configkit.Set(configkey.McpServers, map[string]any{
+	configkit.Set(McpServers, map[string]any{
 		"badtransport": map[string]any{"transport": "grpc"},
 		"badcommand":   map[string]any{"command": "definitely-not-a-real-cmd-12345", "args": []any{"x"}},
 		"wrongshape":   "not-a-map",
 	})
-	t.Cleanup(func() { configkit.Set(configkey.McpServers, nil) })
+	t.Cleanup(func() { configkit.Set(McpServers, nil) })
 
 	tools, err := LoadMCPTools(context.Background())
 	if err != nil {

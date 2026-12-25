@@ -8,7 +8,6 @@ import (
 	"sync"
 
 	"github.com/gin-gonic/gin"
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
 	"github.com/mizuki1412/go-frame/pkg/library/cryptokit"
 	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 	"github.com/mizuki1412/go-frame/pkg/service/logkit"
@@ -47,7 +46,7 @@ type payloadKeys struct {
 // 未配置则自动生成 2048 位临时密钥——前端每请求现取公钥，重启换钥不影响使用；
 // 多实例部署必须配置统一私钥，否则各实例公钥不一致导致解密失败。
 var getPayloadKeys = sync.OnceValue(func() payloadKeys {
-	if pemStr := configkit.GetString(configkey.CryptoRsaPrivateKey, ""); pemStr != "" {
+	if pemStr := configkit.GetString(CryptoRsaPrivateKey, ""); pemStr != "" {
 		pub, err := cryptokit.RSAPublicFromPrivate(pemStr)
 		if err != nil {
 			logkit.Fatal("crypto.rsaPrivateKey 配置无效", "err", err.Error())

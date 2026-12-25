@@ -13,7 +13,6 @@ import (
 	"github.com/jmoiron/sqlx"
 	"github.com/mizuki1412/go-frame/pkg/class/const/sqlconst"
 	"github.com/mizuki1412/go-frame/pkg/class/exception"
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
 	"github.com/mizuki1412/go-frame/pkg/library/timekit"
 	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 	"github.com/mizuki1412/go-frame/pkg/service/logkit"
@@ -236,19 +235,19 @@ var once sync.Once
 func DefaultDataSource() *DataSource {
 	once.Do(func() {
 		defaultDB = getDB(DataSourceParam{
-			Driver:  configkit.GetString(configkey.DBDriver),
-			Host:    configkit.GetString(configkey.DBHost),
-			Port:    configkit.GetString(configkey.DBPort),
-			User:    configkit.GetString(configkey.DBUser),
-			Pwd:     configkit.GetString(configkey.DBPwd),
-			Name:    configkit.GetString(configkey.DBName),
-			MaxOpen: configkit.GetInt(configkey.DBMaxOpen),
-			MaxIdle: configkit.GetInt(configkey.DBMaxIdle),
-			MaxLife: configkit.GetInt(configkey.DBMaxLife),
-			SSLMode: configkit.GetString(configkey.DBSSLMode),
+			Driver:  configkit.GetString(DBDriver),
+			Host:    configkit.GetString(DBHost),
+			Port:    configkit.GetString(DBPort),
+			User:    configkit.GetString(DBUser),
+			Pwd:     configkit.GetString(DBPwd),
+			Name:    configkit.GetString(DBName),
+			MaxOpen: configkit.GetInt(DBMaxOpen),
+			MaxIdle: configkit.GetInt(DBMaxIdle),
+			MaxLife: configkit.GetInt(DBMaxLife),
+			SSLMode: configkit.GetString(DBSSLMode),
 		})
 	})
-	driver := configkit.GetString(configkey.DBDriver)
+	driver := configkit.GetString(DBDriver)
 	ds := &DataSource{
 		Driver: driver,
 		DBPool: defaultDB,
@@ -256,7 +255,7 @@ func DefaultDataSource() *DataSource {
 	if sqlconst.IsPostgresType(driver) {
 		ds.Schema = "public"
 	} else {
-		ds.Schema = configkit.GetString(configkey.DBName)
+		ds.Schema = configkit.GetString(DBName)
 	}
 	return ds
 }

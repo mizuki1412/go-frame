@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
 	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 	"github.com/mizuki1412/go-frame/pkg/service/logkit"
 	"github.com/mizuki1412/go-frame/pkg/service/restkit/middleware"
@@ -25,7 +24,7 @@ var router *router2.Router
 var server *http.Server
 
 func defaultEngine() {
-	if !configkit.GetBool(configkey.ProfileDev) {
+	if !configkit.GetBool(ProfileDev) {
 		gin.SetMode(gin.ReleaseMode)
 	}
 	router = &router2.Router{
@@ -33,7 +32,7 @@ func defaultEngine() {
 	}
 	// P2：默认不信任任何代理头（gin 缺省信任全部，X-Forwarded-For 可被伪造）；
 	// 反向代理部署需取真实客户端 IP 时配置 rest.trustedProxies（CIDR 逗号分隔）。
-	if proxies := configkit.GetString(configkey.RestTrustedProxies, ""); proxies != "" {
+	if proxies := configkit.GetString(RestTrustedProxies, ""); proxies != "" {
 		list := make([]string, 0, 4)
 		for _, p := range strings.Split(proxies, ",") {
 			if p = strings.TrimSpace(p); p != "" {
@@ -48,7 +47,7 @@ func defaultEngine() {
 		_ = router.Proxy.SetTrustedProxies(nil)
 	}
 	// add base path
-	base := configkit.GetString(configkey.RestServerBase)
+	base := configkit.GetString(RestServerBase)
 	if base != "" {
 		if base[0] != '/' {
 			base = "/" + base
@@ -65,10 +64,10 @@ func defaultEngine() {
 	router.Use(middleware.Recover())
 	// 请求体大小上限（rest.requestBodySize，MB，0 不限制）：
 	// 防异常/恶意客户端无上限占用内存；须在业务路由前挂载
-	if mb := configkit.GetInt(configkey.RestRequestBodySize, 32); mb > 0 {
+	if mb := configkit.GetInt(RestRequestBodySize, 32); mb > 0 {
 		router.Use(middleware.MaxBody(int64(mb) << 20))
 	}
-	if configkit.GetBool(configkey.RestPPROF) {
+	if configkit.GetBool(RestPPROF) {
 		// P2 修复：原开关为空实现（死开关），接通 pprof 挂载。
 		// pprof 端点暴露运行时内部信息（堆、goroutine 栈等），仅开发/内网诊断时开启。
 		registerPprof(router.Proxy)
@@ -102,11 +101,11 @@ func newHTTPServer(addr string, handler http.Handler) *http.Server {
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           handler,
-		ReadTimeout:       time.Duration(configkit.GetInt(configkey.RestReadTimeout, 60)) * time.Second,
-		ReadHeaderTimeout: time.Duration(configkit.GetInt(configkey.RestReadHeaderTimeout, 10)) * time.Second,
-		IdleTimeout:       time.Duration(configkit.GetInt(configkey.RestIdleTimeout, 120)) * time.Second,
+		ReadTimeout:       time.Duration(configkit.GetInt(RestReadTimeout, 60)) * time.Second,
+		ReadHeaderTimeout: time.Duration(configkit.GetInt(RestReadHeaderTimeout, 10)) * time.Second,
+		IdleTimeout:       time.Duration(configkit.GetInt(RestIdleTimeout, 120)) * time.Second,
 	}
-	if writeTimeout := configkit.GetInt(configkey.RestWriteTimeout, 0); writeTimeout > 0 {
+	if writeTimeout := configkit.GetInt(RestWriteTimeout, 0); writeTimeout > 0 {
 		srv.WriteTimeout = time.Duration(writeTimeout) * time.Second
 	}
 	return srv
@@ -116,7 +115,7 @@ func Run(listeners ...net.Listener) error {
 	if router == nil {
 		defaultEngine()
 	}
-	port := configkit.GetString(configkey.RestServerPort)
+	port := configkit.GetString(RestServerPort)
 	router.RegisterSwagger()
 	if len(listeners) == 0 {
 		server = newHTTPServer(":"+port, router)

@@ -7,7 +7,6 @@ import (
 
 	"github.com/mizuki1412/go-frame/pkg/class/const/httpconst"
 	"github.com/mizuki1412/go-frame/pkg/class/exception"
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
 	"github.com/mizuki1412/go-frame/pkg/cli/tag"
 	"github.com/mizuki1412/go-frame/pkg/library/jsonkit"
 	"github.com/mizuki1412/go-frame/pkg/library/stringkit"
@@ -373,15 +372,15 @@ func (doc *ApiDocV3) ReadDoc() *ApiDocV3 {
 	doc.Openapi = "3.1.0"
 	if doc.Info == nil {
 		doc.Info = &ApiDocV3Info{
-			Title:       configkit.GetString(configkey.OpenApiTitle),
-			Description: configkit.GetString(configkey.OpenApiDescription),
-			Version:     configkit.GetString(configkey.OpenApiVersion),
+			Title:       configkit.GetString(OpenApiTitle),
+			Description: configkit.GetString(OpenApiDescription),
+			Version:     configkit.GetString(OpenApiVersion),
 		}
-		if configkit.Exist(configkey.OpenApiContactEmail) || configkit.Exist(configkey.OpenApiContactName) || configkit.Exist(configkey.OpenApiContactUrl) {
+		if configkit.Exist(OpenApiContactEmail) || configkit.Exist(OpenApiContactName) || configkit.Exist(OpenApiContactUrl) {
 			doc.Info.Contact = &ApiDocV3InfoContact{
-				Name:  configkit.GetString(configkey.OpenApiContactName),
-				Url:   configkit.GetString(configkey.OpenApiContactUrl),
-				Email: configkit.GetString(configkey.OpenApiContactEmail),
+				Name:  configkit.GetString(OpenApiContactName),
+				Url:   configkit.GetString(OpenApiContactUrl),
+				Email: configkit.GetString(OpenApiContactEmail),
 			}
 		}
 	}

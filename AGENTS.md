@@ -58,7 +58,7 @@ AGENTS.md 标准支持层级发现（就近生效）：改某子目录代码时�
 
 ## Config
 
-- Every key is a `const` in `pkg/cli/configkey/*.go`, bound as cobra flag in `pkg/cli/bind.go`, read via `configkit.GetString/GetInt/GetBool(key, default...)` — never read viper directly. 新增 kit/配置键的接线清单见 `pkg/AGENTS.md`。
+- 配置键常量**就近定义在拥有它的包里并导出**（各 kit 的 `flags.go`/`keys.go`，如 `sqlkit.DBDriver`、`logkit.LogPath`；下游可直接 import 引用），仅**跨包共享或业务在下游**的键放 `pkg/service/configkit/keys.go`（`project.dir`、`llm.model`、`mineru.*`）。flag 由各归属包 `init()` 里 `configkit.RegisterFlags` 注册（`cli.RegisterFlags` 是门面）。读取一律 `configkit.GetString/GetInt/GetBool(key, default...)`，**禁止直接读 viper、禁止裸字符串 key**。新增 kit/配置键的接线清单见 `pkg/AGENTS.md`。
 - Defaults: `:10000` for REST server; `/v3/api-docs` serves the OpenAPI JSON (no bundled UI). REST 另有 `rest.requestBodySize`（请求体上限 MB，默认 32，0 不限制，经 `middleware.MaxBody` 接线）与 `rest.logRequestBody`（请求参数 info 级日志开关，默认 true，pwd/password/passwd 自动掩码）。
 - 跨域（2026-12-06 收紧）：`middleware.Cors` 只对「与请求 Host 同主机」的 Origin 与 `rest.corsAllowOrigins` 白名单（逗号分隔完整 Origin）回写 `Access-Control-Allow-Origin` + `Allow-Credentials`；**不再无条件反射 Origin**（原实现允许任意站点携带 cookie 跨域调用）。跨站前后端部署须显式配置白名单，否则浏览器会拦下跨域请求。
 - 会话 cookie（`context.SetTokenCookie`）：`Domain` 只取 `context.TokenCookieDomain`（空 = host-only），**不再从 Origin 头推断**；`Secure` 在请求走 TLS 时自动开启，反向代理终结 TLS 的部署需启动时置 `context.TokenCookieSecure = true`；`SameSite` 默认 Lax（`context.TokenCookieSameSite`）。
@@ -66,13 +66,13 @@ AGENTS.md 标准支持层级发现（就近生效）：改某子目录代码时�
 - DB 另有 `db.sslMode`（PG/Kingbase sslmode：disable/require/verify-ca/verify-full，默认 disable）。DSN 构建细节（utf8mb4/loc、建连超时默认值）、`DataSourceParam.Params` 的值分类/引号语义，以及 **Apache Doris 的 PREPARE 限制与 `interpolateParams` 解法**（UNION ALL 等语句 prepare 报 `Only support prepare SelectStmt`）见 `pkg/service/sqlkit/AGENTS.md`。
 - Config file: `config.yaml` in working dir, override with `-c/--config`.
 - Env placeholders: after `ReadInConfig`, `loadConfig` expands `${ENV_NAME}` in string config values to `os.Getenv(ENV_NAME)`; unset vars expand to empty string (2026-09-19, VERSION 20260919).
-- Key families (each in its own `configkey/*.go`): rest/db/token/redis/... plus the agent stack:
+- Key families（常量所在包即拥有者，各包 `flags.go`/`keys.go`）: rest/restkit、db/sqlkit、token/tokenkit、redis/rediskit、logger/logkit 等，外加 agent 栈：
     - `token.*`: expire（会话绝对上限/小时，默认 168）、idle（空闲窗口/小时，默认 1，`<=0` 退化为不滑动）、multiLogin（是否多端在线，默认 true）。token 不透明、无签名密钥，**没有 `token.secret` 这一类密钥配置**。
     - `llm.*`: baseUrl, apiKey, model, maxTokens, apiType (`openai-chat-completions` 默认 / `anthropic-messages`).
     - `agent.*`: skillsDir, stream, maxIterations, checkpointDir, workspaceDir, sessionDir, runTimeout, summarizationTriggerTokens, toolResultMaxChars, toolResultClearTokens, agentsMdFiles — 全部留空安全降级（不启用对应能力）.
     - `ragflow.*`: baseUrl, apiKey, datasetIds（前两者 + datasetIds 配齐才注册 rag_search 工具）+ 检索参数（knnTopK/similarityThreshold/…）.
     - `mcp.*`: servers（map 结构，仅 config.yml 提供、不绑 cobra flag）— 详见 `agent/AGENTS.md`.
-    - `mineru.*`: nodes/apiKey/tier/pollTimeoutSeconds/pdfChunkPages/… — MinerU 文档解析节点池配置，业务实现在下游 `mineru/` 项目，框架只提供 configkey 常量（nodes 为 map，同 mcp.servers 例外）.
+    - `mineru.*`: nodes/apiKey/tier/pollTimeoutSeconds/pdfChunkPages/… — MinerU 文档解析节点池配置，业务实现在下游 `mineru/` 项目。键常量在 `pkg/service/configkit/keys.go`（轻量叶子包，下游只 import configkit 即可引用），标量 flag 注册在 `agent/runtime/flags.go`（nodes 为 map 不绑 flag，同 mcp.servers 例外）.
 
 ## Conventions（跨切面红线）
 

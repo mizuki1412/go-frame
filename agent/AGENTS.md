@@ -21,7 +21,7 @@ agent/tools/robot/           Windows 桌面自动化 desk_* 工具集（窗口/�
 
 ## 约定
 
-- Config keys all optional & degrade gracefully（`pkg/cli/configkey/agent.go`、`ragflow.go`、`mcp.go`）；新 agent 配置项也放这里，经 `bind.go` 绑定为 cobra flag。
+- Config keys all optional & degrade gracefully：键常量就近定义并导出在 `agent/runtime/flags.go`（llm.*、agent.*、`McpServers`）与 `agent/tools/flags.go`（ragflow.*），新 agent 配置项也放这里；标量 flag 经同文件 `init()` 里 `configkit.RegisterFlags` 绑定为 cobra flag（map 型如 `mcp.servers` 不绑 flag）。mineru 标量 flag 也在 `agent/runtime/flags.go`，但键常量放 `pkg/service/configkit/keys.go`（供下游 mineru 包轻量引用）。
 - **MCP 外部工具（`mcp.servers`）**：map 键 = 服务器名（map 结构无法绑 cobra flag，仅 config.yml 提供），每服务器可配 `transport`（stdio/sse/http）、`command/args/env`（stdio）、`url/headers`（sse/http）、`tools` 白名单（留空注册全部）、`timeoutSeconds`（单次调用超时，默认 60）。单个 server 连接失败记日志跳过，REPL 退出统一 `CloseMCPClients`。
 - 子命令注册走 `cli.AddChildCMD(AgentCMD())`（不依赖配置文件的用 `AddChildCMDWithoutConfig`，如 version）。
 - Windows 约束集中在 `windowsSafeBackend`/`resolveShell`，勿在工具层散落 `runtime.GOOS` 分支。

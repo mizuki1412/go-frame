@@ -26,8 +26,10 @@
 
 ## 新增 kit / 配置键家族接线清单
 
-1. 配置键 const 放 `pkg/cli/configkey/<family>.go`（每个键族一个文件）。
-2. cobra flag 绑定在 `pkg/cli/bind.go`。
+1. 配置键常量**就近定义在拥有它的包里并导出**（各 kit 的 `flags.go`；只读不注册 flag 的包放 `keys.go`）——下游会 import 这些 kit 包，所以常量必须导出；仅多包共享的键（`project.dir`、`llm.model`）或业务在下游的键（`mineru.*`）放 `pkg/service/configkit/keys.go`。全局 `pkg/cli/configkey` 已废弃删除，不要再建。
+2. cobra flag 在**拥有该配置的包**里用 `configkit.RegisterFlags(func(f *pflag.FlagSet) {...})` 注册（见各 kit 的 `flags.go`，如 `pkg/service/sqlkit/flags.go`）；`cli.RegisterFlags` 是同义的门面。注册器实现在叶子包 `pkg/service/configkit`（依赖链末端），因此各 kit 可在自己的 `init()` 里注册而**不会与 `pkg/cli` 形成 import 环**。`RootCMD` 时统一挂 root `PersistentFlags`。
+   - **一个 flag 只能有一个注册方**：跨包共享的键（如 `rest.logRequestBody` 被 restkit 与 context 读取）只归「配置归属包」注册，其他包只读取，否则 pflag 同名重复注册直接 panic。
+   - flag 只在**被 import 的包**存在：没 import 的包，其配置 flag 不存在（yaml 里配了照样能读到，只是没有 `--flag` 覆盖能力）。单测里要用某包的 flag，需显式 `_ "import"` 该包。
 3. 读取一律 `configkit.GetString/GetInt/GetBool(key, default...)` — **禁止直接读 viper**。
-4. agent 系新配置项放 `pkg/cli/configkey/agent.go`、`ragflow.go`、`mcp.go`（全部可选、留空安全降级）。
+4. agent 系新配置项：llm/agent/mcp 放 `agent/runtime/flags.go`（常量 + flag 同文件），ragflow 放 `agent/tools/flags.go`（全部可选、留空安全降级）。
 5. 在根 AGENTS.md 的 Config 键族登记一行（地图与实现同步腐烂）。

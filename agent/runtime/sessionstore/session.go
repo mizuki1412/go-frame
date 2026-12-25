@@ -9,7 +9,6 @@ import (
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/schema"
 	"github.com/mizuki1412/go-frame/pkg/class/exception"
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
 	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 	"github.com/mizuki1412/go-frame/pkg/service/logkit"
 )
@@ -18,7 +17,7 @@ import (
 // 中断（cancel/interrupt）后执行 Runner.Resume(ctx, checkpointID) 从断点恢复。
 const CheckpointID = "agent_session"
 
-// runTimeoutDefaultSeconds 单轮运行超时默认秒数。须与 bind.go 中
+// runTimeoutDefaultSeconds 单轮运行超时默认秒数。须与 agent/runtime/flags.go 中
 // agent.runTimeout flag 的默认值一致（viper 对未改动的 flag 走 flag 默认值兜底）。
 const runTimeoutDefaultSeconds = 600
 
@@ -115,7 +114,7 @@ func (s *Session) Reset() {
 // 中断时执行状态已写入 CheckPointStore，可调用 Resume 从断点继续。
 func (s *Session) Run(ctx context.Context, input string) (interrupted bool, err error) {
 	// 0) 按 agent.runTimeout 附加整轮超时（0 表示不限制）
-	timeoutSec := configkit.GetInt(configkey.AgentRunTimeout, runTimeoutDefaultSeconds)
+	timeoutSec := configkit.GetInt(AgentRunTimeout, runTimeoutDefaultSeconds)
 	if timeoutSec > 0 {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, time.Duration(timeoutSec)*time.Second)
@@ -205,7 +204,7 @@ func (s *Session) Resume(ctx context.Context) error {
 	if s.store == nil {
 		return fmt.Errorf("未启用 checkpoint（NewSession 的 store 为 nil），无法 Resume")
 	}
-	timeoutSec := configkit.GetInt(configkey.AgentRunTimeout, runTimeoutDefaultSeconds)
+	timeoutSec := configkit.GetInt(AgentRunTimeout, runTimeoutDefaultSeconds)
 	if timeoutSec > 0 {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, time.Duration(timeoutSec)*time.Second)

@@ -5,7 +5,6 @@ import (
 
 	MQTT "github.com/eclipse/paho.mqtt.golang"
 	"github.com/mizuki1412/go-frame/pkg/class/exception"
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
 	"github.com/mizuki1412/go-frame/pkg/library/cryptokit"
 	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 )
@@ -16,16 +15,16 @@ var _once sync.Once
 
 func New() *Client {
 	_once.Do(func() {
-		if configkit.GetString(configkey.MQTTBroker) == "" {
+		if configkit.GetString(MQTTBroker) == "" {
 			panic(exception.New("请填写broker"))
 		}
 		client = NewClient(ConnectParam{
-			Broker:   configkit.GetString(configkey.MQTTBroker),
-			Id:       configkit.GetString(configkey.MQTTClientID, cryptokit.ID()),
-			Username: configkit.GetString(configkey.MQTTUsername),
-			Pwd:      configkit.GetString(configkey.MQTTPwd),
+			Broker:   configkit.GetString(MQTTBroker),
+			Id:       configkit.GetString(MQTTClientID, cryptokit.ID()),
+			Username: configkit.GetString(MQTTUsername),
+			Pwd:      configkit.GetString(MQTTPwd),
 			// ssl:// 连接时是否跳过证书校验，默认 false（校验证书，见 P2-2）
-			InsecureSkipVerify: configkit.GetBool(configkey.MQTTInsecureSkipVerify),
+			InsecureSkipVerify: configkit.GetBool(MQTTInsecureSkipVerify),
 		})
 	})
 	return client

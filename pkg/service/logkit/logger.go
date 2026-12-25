@@ -10,7 +10,6 @@ import (
 	"sync"
 
 	"github.com/mizuki1412/go-frame/pkg/class/exception"
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
 	"github.com/mizuki1412/go-frame/pkg/library/stringkit"
 	"github.com/mizuki1412/go-frame/pkg/library/timekit"
 	"github.com/mizuki1412/go-frame/pkg/service/configkit"
@@ -23,10 +22,10 @@ var consoleEnabled bool
 
 func Init() {
 	once.Do(func() {
-		consoleEnabled = configkit.GetBool(configkey.LogConsole, true)
+		consoleEnabled = configkit.GetBool(LogConsole, true)
 
 		var level slog.Level
-		switch configkit.GetString(configkey.LogLevel) {
+		switch configkit.GetString(LogLevel) {
 		case "debug":
 			level = slog.LevelDebug
 		case "warn":
@@ -50,8 +49,8 @@ func Init() {
 		} else {
 			slog.SetDefault(slog.New(slog.NewTextHandler(io.Discard, option)))
 		}
-		if configkit.Exist(configkey.LogPath) {
-			switch configkit.GetString(configkey.LogType) {
+		if configkit.Exist(LogPath) {
+			switch configkit.GetString(LogType) {
 			case "json":
 				fileLogger = slog.New(slog.NewJSONHandler(getRollWriter(), option))
 			default:
@@ -69,17 +68,17 @@ func ConsoleEnabled() bool {
 }
 
 func getRollWriter() io.Writer {
-	filename := configkit.GetString(configkey.LogName)
-	filepath := configkit.GetString(configkey.LogPath)
+	filename := configkit.GetString(LogName)
+	filepath := configkit.GetString(LogPath)
 	if stringkit.IsNull(filepath) {
-		filepath = configkit.GetString(configkey.ProjectDir) + "/log"
+		filepath = configkit.GetString(configkit.ProjectDir) + "/log"
 	}
 	filepath = stringkit.ClearFilePath(filepath)
 	config := &lumberjack.Logger{
 		Filename:   filepath + "/" + filename + ".log",
-		MaxSize:    configkit.GetInt(configkey.LogMaxSize),
-		MaxBackups: configkit.GetInt(configkey.LogMaxBackups),
-		MaxAge:     configkit.GetInt(configkey.LogMaxRemain),
+		MaxSize:    configkit.GetInt(LogMaxSize),
+		MaxBackups: configkit.GetInt(LogMaxBackups),
+		MaxAge:     configkit.GetInt(LogMaxRemain),
 		LocalTime:  true,
 		Compress:   true,
 	}

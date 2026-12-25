@@ -1,14 +1,12 @@
 package tokenkit
 
 import (
+	"github.com/mizuki1412/go-frame/pkg/library/jsonkit"
+	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
-	"github.com/mizuki1412/go-frame/pkg/library/jsonkit"
-	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 )
 
 // newTestTokenkit 把后端切到内存并重置配置，使每个用例互相隔离。
@@ -21,7 +19,7 @@ func newTestTokenkit(t *testing.T) {
 // setMultiLogin 覆写 token.multiLogin，用例结束后需还原（viper 是进程级全局）。
 func setMultiLogin(t *testing.T, allow bool) {
 	t.Helper()
-	configkit.Set(configkey.TokenMultiLogin, allow)
+	configkit.Set(TokenMultiLogin, allow)
 }
 
 // marshal 会话记录序列化（测试里要手工改写存储内容，直接复用生产路径的编码方式）。

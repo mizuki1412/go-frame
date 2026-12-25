@@ -24,7 +24,6 @@ import (
 	"github.com/mizuki1412/go-frame/agent/runtime/sessionstore"
 	"github.com/mizuki1412/go-frame/agent/tools"
 	"github.com/mizuki1412/go-frame/pkg/class/exception"
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
 	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 	"github.com/mizuki1412/go-frame/pkg/service/logkit"
 )
@@ -76,9 +75,9 @@ func NewRunner(cm model.ToolCallingChatModel, store adk.CheckPointStore) (*adk.R
 // 时执行状态落盘，可用 Runner.Resume 恢复；store 为 nil 则不启用 checkpoint。
 func NewRunnerWithOptions(cm model.ToolCallingChatModel, store adk.CheckPointStore, opts *RunnerOptions) (*adk.Runner, error) {
 	ctx := context.Background()
-	skillsDir, _ := filepath.Abs(configkit.GetString(configkey.AgentSkillsDir))
-	stream := configkit.GetBool(configkey.AgentStream, true)
-	maxIter := configkit.GetInt(configkey.AgentMaxIterations, 20)
+	skillsDir, _ := filepath.Abs(configkit.GetString(AgentSkillsDir))
+	stream := configkit.GetBool(AgentStream, true)
+	maxIter := configkit.GetInt(AgentMaxIterations, 20)
 
 	// local backend 提供文件/脚本执行能力，供 filesystem 中间件与 skill 脚本使用
 	be, err := local.NewBackend(ctx, &local.Config{})
@@ -200,13 +199,13 @@ func NewRunnerWithOptions(cm model.ToolCallingChatModel, store adk.CheckPointSto
 // NewCheckpointStore 按 agent.checkpointDir 配置创建目录版 CheckPointStore；
 // 配置为空时返回 (nil, nil)，表示不启用 checkpoint。
 func NewCheckpointStore() (adk.CheckPointStore, error) {
-	if dir := configkit.GetString(configkey.AgentCheckpointDir); dir != "" {
+	if dir := configkit.GetString(AgentCheckpointDir); dir != "" {
 		return sessionstore.NewFileStore(dir)
 	}
 	return nil, nil
 }
 
-// 上下文管理中间件的默认值。须与 bind.go 中对应 flag 的默认值逐项一致
+// 上下文管理中间件的默认值。须与 agent/runtime/flags.go 中对应 flag 的默认值逐项一致
 // （viper 对未改动的 flag 走 flag 默认值兜底，业务侧默认值仅在 flag 未注册时生效）。
 const (
 	// summarizationTriggerTokensDefault 会话历史 token 压缩触发阈值
@@ -230,8 +229,8 @@ Respond with plain text only. Do not call tools.`
 // Backend 用 windowsSafeBackend（卸载文件以绝对路径写入，Write 会原样放行），
 // RootDir 固定在系统临时目录（eino 默认 /tmp 在 Windows 下不可用）。
 func newReductionMiddleware(ctx context.Context, be filesystem.Backend) (adk.ChatModelAgentMiddleware, error) {
-	maxChars := configkit.GetInt(configkey.AgentToolResultMaxChars, toolResultMaxCharsDefault)
-	clearTokens := configkit.GetInt(configkey.AgentToolResultClearTokens, toolResultClearTokensDefault)
+	maxChars := configkit.GetInt(AgentToolResultMaxChars, toolResultMaxCharsDefault)
+	clearTokens := configkit.GetInt(AgentToolResultClearTokens, toolResultClearTokensDefault)
 	if maxChars <= 0 && clearTokens <= 0 {
 		return nil, nil
 	}
@@ -257,7 +256,7 @@ func newReductionMiddleware(ctx context.Context, be filesystem.Backend) (adk.Cha
 // 摘要由主模型生成；token 计数用 eino 默认策略（上次响应 usage 为基线，
 // 增量消息按约 4 字符/token 估算）。
 func newSummarizationMiddleware(ctx context.Context, cm model.ToolCallingChatModel) (adk.ChatModelAgentMiddleware, error) {
-	trigger := configkit.GetInt(configkey.AgentSummarizationTriggerTokens, summarizationTriggerTokensDefault)
+	trigger := configkit.GetInt(AgentSummarizationTriggerTokens, summarizationTriggerTokensDefault)
 	if trigger <= 0 {
 		return nil, nil
 	}
@@ -281,7 +280,7 @@ func newSummarizationMiddleware(ctx context.Context, cm model.ToolCallingChatMod
 // 文件缺失时经 OnLoadWarning 记录并跳过，不报错。
 func newAgentsMdMiddleware(ctx context.Context, workspace string) (adk.ChatModelAgentMiddleware, error) {
 	var files []string
-	for _, e := range strings.Split(configkit.GetString(configkey.AgentAgentsMdFiles, agentsMdFilesDefault), ",") {
+	for _, e := range strings.Split(configkit.GetString(AgentAgentsMdFiles, agentsMdFilesDefault), ",") {
 		e = strings.TrimSpace(e)
 		if e == "" {
 			continue
@@ -336,7 +335,7 @@ type windowsSafeBackend struct {
 // resolveWorkspace 解析工作区目录：配置 agent.workspaceDir 非空时取其绝对路径
 // （相对配置按程序启动目录解析），留空默认为程序启动时的工作目录。
 func resolveWorkspace() string {
-	if dir := configkit.GetString(configkey.AgentWorkspaceDir); dir != "" {
+	if dir := configkit.GetString(AgentWorkspaceDir); dir != "" {
 		abs, err := filepath.Abs(dir)
 		if err == nil {
 			return abs

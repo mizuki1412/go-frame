@@ -13,7 +13,6 @@ import (
 	"github.com/go-playground/validator/v10"
 	"github.com/mizuki1412/go-frame/pkg/class"
 	"github.com/mizuki1412/go-frame/pkg/class/exception"
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
 	"github.com/mizuki1412/go-frame/pkg/cli/tag"
 	"github.com/mizuki1412/go-frame/pkg/library/jsonkit"
 	"github.com/mizuki1412/go-frame/pkg/library/stringkit"
@@ -320,7 +319,7 @@ func (ctx *Context) bindStruct(bean any) string {
 	rt := rt0.Elem()
 	rv := reflect.ValueOf(bean).Elem()
 	isJson := strings.Index(ctx.Request.Header.Get("content-type"), "application/json") >= 0
-	logBody := configkit.GetBool(configkey.RestLogRequestBody, true)
+	logBody := configkit.GetBool(RestLogRequestBody, true)
 	var pairs []string
 	var rawBody string
 	if isJson && logBody {

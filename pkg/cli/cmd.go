@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 	"github.com/mizuki1412/go-frame/pkg/service/logkit"
 	"github.com/spf13/cobra"
 )
@@ -31,7 +32,8 @@ func decoCmd(cmd *cobra.Command) {
 func RootCMD(command *cobra.Command) {
 	decoCmd(command)
 	rootCmd = &CMD{Root: command}
-	bindDefaultFlags(rootCmd.Root)
+	// 各包 init() 中注册的 flag 在此统一挂到 root 的 PersistentFlags
+	configkit.SetRootFlags(rootCmd.Root.PersistentFlags())
 }
 
 func AddChildCMD(command *cobra.Command) {

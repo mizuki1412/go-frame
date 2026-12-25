@@ -12,7 +12,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/mizuki1412/go-frame/pkg/class/exception"
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
 	"github.com/mizuki1412/go-frame/pkg/library/cryptokit"
 	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 	"github.com/mizuki1412/go-frame/pkg/service/restkit/context"
@@ -39,7 +38,7 @@ func setupKeys(t *testing.T) {
 		if _, err := rand.Read(testKeyMatrix); err != nil {
 			t.Fatal(err)
 		}
-		configkit.Set(configkey.CryptoRsaPrivateKey, testPrivPem)
+		configkit.Set(CryptoRsaPrivateKey, testPrivPem)
 	})
 }
 

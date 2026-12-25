@@ -10,7 +10,6 @@ import (
 	"github.com/cloudwego/eino/adk"
 	"github.com/mizuki1412/go-frame/agent/runtime"
 	"github.com/mizuki1412/go-frame/agent/runtime/sessionstore"
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
 	"github.com/mizuki1412/go-frame/pkg/service/configkit"
 	"github.com/mizuki1412/go-frame/pkg/service/logkit"
 	"github.com/spf13/cobra"
@@ -57,7 +56,7 @@ func run() error {
 func AgentLoop(runner *adk.Runner, store adk.CheckPointStore) error {
 	// 按 agent.sessionDir 配置创建会话历史存储（为空则不持久化）
 	var sessStore *sessionstore.SessionStore
-	if dir := configkit.GetString(configkey.AgentSessionDir); dir != "" {
+	if dir := configkit.GetString(runtime.AgentSessionDir); dir != "" {
 		s, err := sessionstore.NewSessionStore(dir)
 		if err != nil {
 			return err

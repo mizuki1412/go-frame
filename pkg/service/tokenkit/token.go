@@ -24,12 +24,10 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
-	"sort"
-	"time"
-
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
 	"github.com/mizuki1412/go-frame/pkg/library/jsonkit"
 	"github.com/mizuki1412/go-frame/pkg/service/configkit"
+	"sort"
+	"time"
 )
 
 // 逻辑 key 前缀，集中在此避免散落字符串拼接。
@@ -87,22 +85,22 @@ func WithClient(ip, userAgent string) Option {
 // IdleTtl 会话空闲窗口（token.idle 小时）。
 // <=0（未配置或显式禁用）时退化为不滑动：窗口=ExpireTtl。
 func IdleTtl() time.Duration {
-	idle := configkit.GetInt(configkey.TokenIdle)
+	idle := configkit.GetInt(TokenIdle)
 	if idle <= 0 {
-		idle = configkit.GetInt(configkey.TokenExpire, 168)
+		idle = configkit.GetInt(TokenExpire, 168)
 	}
 	return time.Duration(idle) * time.Hour
 }
 
 // ExpireTtl 会话绝对上限（token.expire 小时），滑动续期无法延长。
 func ExpireTtl() time.Duration {
-	return time.Duration(configkit.GetInt(configkey.TokenExpire, 168)) * time.Hour
+	return time.Duration(configkit.GetInt(TokenExpire, 168)) * time.Hour
 }
 
 // AllowMultiLogin 是否允许同一账号多端同时在线（token.multiLogin，默认 true）。
 // 关闭时 Create 会先剔出该用户此前所有会话，仅保留最新一个。
 func AllowMultiLogin() bool {
-	return configkit.GetBool(configkey.TokenMultiLogin, true)
+	return configkit.GetBool(TokenMultiLogin, true)
 }
 
 // Create 为 userId 签发新会话并返回 token 字符串。

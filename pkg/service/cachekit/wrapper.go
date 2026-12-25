@@ -1,10 +1,8 @@
 package cachekit
 
 import (
-	"time"
-
-	"github.com/mizuki1412/go-frame/pkg/cli/configkey"
 	"github.com/mizuki1412/go-frame/pkg/service/configkit"
+	"time"
 )
 
 type WrapParam struct {
@@ -16,7 +14,7 @@ const defaultKeyPrefix = "__cache_"
 
 func Wrapper(wp WrapParam, f func() string) any {
 	if wp.Ttl == 0 {
-		wp.Ttl = time.Duration(configkit.GetInt(configkey.CacheWrapperTTL)) * time.Second
+		wp.Ttl = time.Duration(configkit.GetInt(CacheWrapperTTL)) * time.Second
 	}
 	value := Get(defaultKeyPrefix + wp.Key)
 	if value == "" {
