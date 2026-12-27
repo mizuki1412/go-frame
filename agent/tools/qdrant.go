@@ -46,6 +46,20 @@ type KBHit struct {
 	Section   string
 	ArticleNo string
 	IsTable   bool
+
+	// 以下为定位字段：书目类文档（doc_type=book，由 kb-update 写入 payload）带章节与
+	// 段落锚点，业务侧可据此把回答引用回链到原文位置；其他类型文档为零值。
+	BookID       int64
+	BookName     string
+	Author       string
+	Chapter      int
+	ChapterTitle string
+	ChapterFile  string
+	ChapterURL   string
+	BookURL      string
+	BlockStart   int
+	BlockEnd     int
+	ChunkIndex   int
 }
 
 // KBSearchRequest 知识库检索请求
@@ -58,6 +72,8 @@ type KBSearchRequest struct {
 	DocType string
 	// Source 限定来源路径（精确匹配 payload.source），空=不限
 	Source string
+	// Collection 指定集合名，空=用配置 qdrant.collection
+	Collection string
 }
 
 // qdrantQueryResp Qdrant POST /collections/{name}/points/query 响应（只解析用到的字段）
@@ -133,14 +149,18 @@ func KBSearch(ctx context.Context, req KBSearchRequest) ([]KBHit, error) {
 		candidates = topK
 	}
 	filter := buildKBFilter(req.DocType, req.Source)
+	collection := strings.TrimSpace(req.Collection)
+	if collection == "" {
+		collection = configkit.GetString(QdrantCollection, "kb")
+	}
 	if configkit.GetBool(QdrantHybrid, true) {
-		hits, err := queryQdrant(ctx, vec, question, topK, candidates, filter, true)
+		hits, err := queryQdrant(ctx, collection, vec, question, topK, candidates, filter, true)
 		if err == nil {
 			return hits, nil
 		}
 		logkit.Info("[kb_search] 混合检索失败，降级为纯向量检索", "error", err.Error())
 	}
-	return queryQdrant(ctx, vec, question, topK, candidates, filter, false)
+	return queryQdrant(ctx, collection, vec, question, topK, candidates, filter, false)
 }
 
 // EmbedText 调 OpenAI 兼容 embedding 接口把单条文本向量化（点查与 kb index 入库共用）
@@ -231,7 +251,7 @@ func buildKBFilter(docType, source string) map[string]any {
 }
 
 // queryQdrant 向 Qdrant Query API 发一次检索；hybrid=true 时走 dense+BM25 两路预取 + RRF 融合
-func queryQdrant(ctx context.Context, vec []float32, question string, topK, candidates int, filter map[string]any, hybrid bool) ([]KBHit, error) {
+func queryQdrant(ctx context.Context, collection string, vec []float32, question string, topK, candidates int, filter map[string]any, hybrid bool) ([]KBHit, error) {
 	vectorName := configkit.GetString(QdrantVectorName, "dense")
 	if vectorName == "" {
 		vectorName = "dense"
@@ -264,7 +284,6 @@ func queryQdrant(ctx context.Context, vec []float32, question string, topK, cand
 			body["filter"] = filter
 		}
 	}
-	collection := configkit.GetString(QdrantCollection, "kb")
 	raw, err := doQdrant(ctx, http.MethodPost, "/collections/"+url.PathEscape(collection)+"/points/query", body)
 	if err != nil {
 		return nil, err
@@ -276,15 +295,26 @@ func queryQdrant(ctx context.Context, vec []float32, question string, topK, cand
 	hits := make([]KBHit, 0, len(resp.Result.Points))
 	for _, p := range resp.Result.Points {
 		hits = append(hits, KBHit{
-			ID:        fmt.Sprint(p.ID),
-			Score:     p.Score,
-			Text:      payloadString(p.Payload, "text"),
-			Source:    payloadString(p.Payload, "source"),
-			DocType:   payloadString(p.Payload, "doc_type"),
-			Title:     payloadString(p.Payload, "title"),
-			Section:   payloadString(p.Payload, "section"),
-			ArticleNo: payloadString(p.Payload, "article_no"),
-			IsTable:   payloadBool(p.Payload, "is_table"),
+			ID:           fmt.Sprint(p.ID),
+			Score:        p.Score,
+			Text:         payloadString(p.Payload, "text"),
+			Source:       payloadString(p.Payload, "source"),
+			DocType:      payloadString(p.Payload, "doc_type"),
+			Title:        payloadString(p.Payload, "title"),
+			Section:      payloadString(p.Payload, "section"),
+			ArticleNo:    payloadString(p.Payload, "article_no"),
+			IsTable:      payloadBool(p.Payload, "is_table"),
+			BookID:       payloadInt64(p.Payload, "book_id"),
+			BookName:     payloadString(p.Payload, "book_name"),
+			Author:       payloadString(p.Payload, "author"),
+			Chapter:      payloadInt(p.Payload, "chapter"),
+			ChapterTitle: payloadString(p.Payload, "chapter_title"),
+			ChapterFile:  payloadString(p.Payload, "chapter_file"),
+			ChapterURL:   payloadString(p.Payload, "chapter_url"),
+			BookURL:      payloadString(p.Payload, "book_url"),
+			BlockStart:   payloadInt(p.Payload, "block_start"),
+			BlockEnd:     payloadInt(p.Payload, "block_end"),
+			ChunkIndex:   payloadInt(p.Payload, "chunk_index"),
 		})
 	}
 	return hits, nil
@@ -389,6 +419,34 @@ func payloadBool(p map[string]any, key string) bool {
 		}
 	}
 	return false
+}
+
+// payloadInt 读取 payload 中的整数字段（JSON 反序列化后数字为 float64）
+func payloadInt(p map[string]any, key string) int {
+	return int(payloadInt64(p, key))
+}
+
+// payloadInt64 读取 payload 中的 int64 字段（兼容 float64/json.Number/字符串数字）
+func payloadInt64(p map[string]any, key string) int64 {
+	v, ok := p[key]
+	if !ok || v == nil {
+		return 0
+	}
+	switch n := v.(type) {
+	case float64:
+		return int64(n)
+	case int64:
+		return n
+	case int:
+		return int64(n)
+	case json.Number:
+		i, _ := n.Int64()
+		return i
+	case string:
+		i, _ := strconv.ParseInt(strings.TrimSpace(n), 10, 64)
+		return i
+	}
+	return 0
 }
 
 // configFloat 读取浮点配置（configkit 无 GetFloat，按字符串读出后解析）
