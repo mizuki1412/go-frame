@@ -46,7 +46,7 @@ drive roots). You may call ls with no path to list the workspace first.
 当用户请求匹配某个 skill 时，先调用 skill 工具读取并按照 skill 说明完成任务。
 
 当用户问题涉及知识库领域的文档或事实（内部资料、产品文档、领域知识等），且你的
-既有知识与本地工作区文件都不足以回答时，先调用 rag_search 工具检索知识库，
+既有知识与本地工作区文件都不足以回答时，先调用 kb_search 工具检索知识库，
 再基于检索结果作答并注明出处；检索不到时如实说明，不要编造。
 
 Tools whose names are prefixed with "<server>__" come from configured MCP servers;
@@ -145,10 +145,10 @@ func NewRunnerWithOptions(cm model.ToolCallingChatModel, store adk.CheckPointSto
 	// 作为工具结果文本返回给模型自行纠正，而不是整次 agent 运行以 NodeRunError 崩溃
 	handlers = append(handlers, &toolErrorSoftener{})
 
-	// 知识库检索工具：配置了 RAGFlow（ragflow.baseUrl + ragflow.datasetIds）时注册，
-	// 由模型在 ReAct 循环中自主决定何时检索
+	// 知识库检索工具：配置了 Qdrant 知识库（qdrant.baseUrl + qdrant.collection +
+	// embedding.baseUrl + embedding.model）时注册 kb_search，由模型在 ReAct 循环中自主决定何时检索
 	toolList := []tool.BaseTool{}
-	if ragTool, err := tools.NewRagSearchTool(); err != nil {
+	if ragTool, err := tools.NewKBSearchTool(); err != nil {
 		return nil, err
 	} else if ragTool != nil {
 		toolList = append(toolList, ragTool)

@@ -67,7 +67,7 @@ func TestPerfRecorderWritesCallTimeline(t *testing.T) {
 		Role:             schema.Assistant,
 		ReasoningContent: "先检索知识库再看本地文件",
 		ToolCalls: []schema.ToolCall{
-			{ID: "c1", Function: schema.FunctionCall{Name: "rag_search"}},
+			{ID: "c1", Function: schema.FunctionCall{Name: "kb_search"}},
 			{ID: "c2", Function: schema.FunctionCall{Name: "read_file"}},
 		},
 		ResponseMeta: &schema.ResponseMeta{Usage: &schema.TokenUsage{
@@ -76,7 +76,7 @@ func TestPerfRecorderWritesCallTimeline(t *testing.T) {
 		}},
 	})
 	time.Sleep(5 * time.Millisecond)
-	r.RecordToolResult(&schema.Message{Role: schema.Tool, ToolCallID: "c1", ToolName: "rag_search"})
+	r.RecordToolResult(&schema.Message{Role: schema.Tool, ToolCallID: "c1", ToolName: "kb_search"})
 	time.Sleep(5 * time.Millisecond)
 	r.RecordToolResult(&schema.Message{Role: schema.Tool, ToolCallID: "c2", ToolName: "read_file"})
 	time.Sleep(5 * time.Millisecond)
@@ -106,7 +106,7 @@ func TestPerfRecorderWritesCallTimeline(t *testing.T) {
 	if p[0].Mode != PerfModeThinking {
 		t.Errorf("mode = %q, want thinking", p[0].Mode)
 	}
-	if len(p[0].ToolCalls) != 2 || p[0].ToolCalls[0] != "rag_search" || p[0].ToolCalls[1] != "read_file" {
+	if len(p[0].ToolCalls) != 2 || p[0].ToolCalls[0] != "kb_search" || p[0].ToolCalls[1] != "read_file" {
 		t.Errorf("toolCalls = %v", p[0].ToolCalls)
 	}
 	if p[0].PromptTokens != 100 || p[0].TotalTokens != 130 || p[0].ReasoningTokens != 18 {
@@ -114,7 +114,7 @@ func TestPerfRecorderWritesCallTimeline(t *testing.T) {
 	}
 
 	assertEvent(t, p[1], PerfTypeTool, "工具调用 1")
-	if p[1].Tool != "rag_search" || p[1].ToolCallID != "c1" {
+	if p[1].Tool != "kb_search" || p[1].ToolCallID != "c1" {
 		t.Errorf("工具 = %q / %q", p[1].Tool, p[1].ToolCallID)
 	}
 	assertEvent(t, p[2], PerfTypeTool, "工具调用 2")

@@ -30,7 +30,7 @@ pkg/                          # reusable infra, MUST NOT depend on mod/*
 agent/                        # eino-ADK agent runtime（规范见 agent/AGENTS.md）
   runtime/                      model.go (chat model factory), runner.go (Runner + middleware wiring)
   runtime/sessionstore/         会话历史持久化：每个 session ID 一个目录（history.json 消息历史 + perf.json 调用耗时明细）
-  tools/                        ragflow.go（RAGFlow 检索 rag_search）、robot/（Windows 桌面自动化 desk_* 工具集，详见 agent/AGENTS.md）
+  tools/                        qdrant.go（Qdrant 知识库检索 kb_search）、robot/（Windows 桌面自动化 desk_* 工具集，详见 agent/AGENTS.md）
 mod/<name>/                   # business module, strict 4 layers（模块开发手册见 mod/AGENTS.md）
   mod.go                        All() []func(*router.Router) — aggregate each resource's Init
   model/                        entity structs (db/json/pk/table tags only, no HTTP tags)
@@ -70,7 +70,7 @@ AGENTS.md 标准支持层级发现（就近生效）：改某子目录代码时�
     - `token.*`: expire（会话绝对上限/小时，默认 168）、idle（空闲窗口/小时，默认 1，`<=0` 退化为不滑动）、multiLogin（是否多端在线，默认 true）。token 不透明、无签名密钥，**没有 `token.secret` 这一类密钥配置**。
     - `llm.*`: baseUrl, apiKey, model, maxTokens, apiType (`openai-chat-completions` 默认 / `anthropic-messages`).
     - `agent.*`: skillsDir, stream, maxIterations, checkpointDir, workspaceDir, sessionDir, runTimeout, summarizationTriggerTokens, toolResultMaxChars, toolResultClearTokens, agentsMdFiles — 全部留空安全降级（不启用对应能力）.
-    - `ragflow.*`: baseUrl, apiKey, datasetIds（前两者 + datasetIds 配齐才注册 rag_search 工具）+ 检索参数（knnTopK/similarityThreshold/…）.
+    - `qdrant.*` / `embedding.*`: qdrant.baseUrl/apiKey/collection/vectorName/textField/topK/candidates/scoreThreshold/hybrid/timeoutSeconds + embedding.baseUrl/apiKey/model/timeoutSeconds（qdrant.baseUrl + qdrant.collection + embedding.baseUrl + embedding.model 配齐才注册 kb_search 工具；入库索引命令在业务侧 `kb/`）.
     - `mcp.*`: servers（map 结构，仅 config.yml 提供、不绑 cobra flag）— 详见 `agent/AGENTS.md`.
     - `mineru.*`: nodes/apiKey/tier/pollTimeoutSeconds/pdfChunkPages/… — MinerU 文档解析节点池配置，业务实现在下游 `mineru/` 项目。键常量在 `pkg/service/configkit/keys.go`（轻量叶子包，下游只 import configkit 即可引用），标量 flag 注册在 `agent/runtime/flags.go`（nodes 为 map 不绑 flag，同 mcp.servers 例外）.
 

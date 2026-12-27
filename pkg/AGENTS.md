@@ -31,5 +31,5 @@
    - **一个 flag 只能有一个注册方**：跨包共享的键（如 `rest.logRequestBody` 被 restkit 与 context 读取）只归「配置归属包」注册，其他包只读取，否则 pflag 同名重复注册直接 panic。
    - flag 只在**被 import 的包**存在：没 import 的包，其配置 flag 不存在（yaml 里配了照样能读到，只是没有 `--flag` 覆盖能力）。单测里要用某包的 flag，需显式 `_ "import"` 该包。
 3. 读取一律 `configkit.GetString/GetInt/GetBool(key, default...)` — **禁止直接读 viper**。
-4. agent 系新配置项：llm/agent/mcp 放 `agent/runtime/flags.go`（常量 + flag 同文件），ragflow 放 `agent/tools/flags.go`（全部可选、留空安全降级）。
+4. agent 系新配置项：llm/agent/mcp 放 `agent/runtime/flags.go`（常量 + flag 同文件），qdrant/embedding（知识库检索）放 `agent/tools/flags.go`（全部可选、留空安全降级）。
 5. 在根 AGENTS.md 的 Config 键族登记一行（地图与实现同步腐烂）。
