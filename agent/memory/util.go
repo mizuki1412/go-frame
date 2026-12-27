@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mizuki1412/go-frame/pkg/library/stringkit"
 	"github.com/mizuki1412/go-frame/pkg/service/logkit"
 	"github.com/mizuki1412/go-frame/pkg/service/sqlkit"
 )
@@ -23,19 +24,9 @@ func sha256Hex(s string) string {
 	return hex.EncodeToString(h[:])
 }
 
-// truncateRunes 按字符（rune）截断，避免切坏中文
+// truncateRunes 按字符（rune）截断并加省略号，避免切坏中文（算法在 stringkit）
 func truncateRunes(s string, max int) string {
-	if max <= 0 {
-		return ""
-	}
-	r := []rune(s)
-	if len(r) <= max {
-		return s
-	}
-	if max == 1 {
-		return string(r[:1])
-	}
-	return string(r[:max-1]) + "…"
+	return stringkit.TruncateRunesEllipsis(s, max)
 }
 
 // parseKeywords 解析 keywords_json；兼容直接是字符串数组的 JSON

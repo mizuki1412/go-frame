@@ -16,6 +16,9 @@ agent/runtime/runner.go       NewRunner — ChatModelAgent + 中间件编排：
 agent/runtime/sessionstore/   会话历史 + perf 事件持久化（history.json / perf.json），session <id> 恢复、resume 恢复 checkpoint
 agent/runtime/mcp.go          MCP 外部工具接入：LoadMCPTools/CloseMCPClients，注册工具名加 "<服务器名>__" 前缀
 agent/tools/qdrant.go         知识库检索工具 kb_search：OpenAI 兼容 embedding 向量化 + Qdrant Query API（稠密 + BM25 全文 RRF 混合，失败降级纯向量），另导出 KBSearch/EmbedTexts/DoQdrant 供下游 kb 索引命令复用
+agent/tools/qdrant_write.go   索引写入侧工具集：EnsureQdrantCollection（建集合/校验维度/补齐文本+integer+keyword 索引）、QdrantListCollections、QdrantCountPoints、QdrantDeletePointsByFilter、QdrantUpsertPoints（重试）、QdrantScrollPoints、QdrantBatchSetPayload、EmbedTextsWithRetry（429 退避）
+agent/memory/turn.go          对话回合生命周期门面：BeginTurn（解析/续接会话 + 旧客户端历史清洗导入 + 载入最近历史）、AppendUser、Complete（脱离请求取消写库 + AfterTurn）、Abort（MarkInterrupted）
+agent/memory/httpapi/         基于 restkit 的通用用户侧 REST：InitMemory（/list /delete /clear /profile）、InitSessions（/sessionList /sessionMessages /sessionDelete），Options 传 namespace/scene/scene_id 字段名（如 book_id）
 agent/tools/robot/           Windows 桌面自动化 desk_* 工具集（窗口/截图/键鼠/剪贴板/等待，基于 robotgo/win 无 CGO 子包）；供业务侧经 runtime.RunnerOptions.ExtraTools 注册，非默认启用
 ```
 
