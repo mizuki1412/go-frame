@@ -133,6 +133,70 @@ func TestDailyWriterCleanup(t *testing.T) {
 	}
 }
 
+// TestNamedDailyWriterPrefix 主日志按日文件模式：<prefix>-<date>.log，超限拆分同名分片，
+// 清理只删同前缀过期日期文件，不动其他前缀 / 旧单文件 / 无前缀日期文件
+func TestNamedDailyWriterPrefix(t *testing.T) {
+	dir := t.TempDir()
+	keep := []string{"bdgk-2026-12-27.log", "plm-2026-12-24.log", "2026-12-24.log", "bdgk.log", "notes.txt"}
+	drop := []string{"bdgk-2026-12-24.log", "bdgk-2026-12-25.1.log"}
+	for _, name := range append(append([]string{}, keep...), drop...) {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("x\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	w, err := newNamedDailyWriter(dir, "bdgk", 26, 3) // 保留 12-26/27/28
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = w.close() })
+	w.loc = time.UTC
+	w.now = func() time.Time { return time.Date(2026, 12, 28, 10, 0, 0, 0, time.UTC) }
+
+	line := `{"n":"1234"}` // 12 字符 + 换行 = 13 字节；26 字节上限下 2 行一个分片
+	for range 3 {
+		if err := w.writeLine([]byte(line)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = w.close()
+
+	if got := len(readFileLines(t, filepath.Join(dir, "bdgk-2026-12-28.log"))); got != 2 {
+		t.Fatalf("bdgk-2026-12-28.log 行数 = %d，期望 2", got)
+	}
+	if got := len(readFileLines(t, filepath.Join(dir, "bdgk-2026-12-28.1.log"))); got != 1 {
+		t.Fatalf("bdgk-2026-12-28.1.log 行数 = %d，期望 1", got)
+	}
+	for _, name := range keep {
+		if _, err := os.Stat(filepath.Join(dir, name)); err != nil {
+			t.Fatalf("应保留 %s: %v", name, err)
+		}
+	}
+	for _, name := range drop {
+		if _, err := os.Stat(filepath.Join(dir, name)); !os.IsNotExist(err) {
+			t.Fatalf("应删除 %s, err=%v", name, err)
+		}
+	}
+}
+
+// TestDailyLineWriter 主日志 slog 写入适配：一次 Write 一条记录，去掉自带换行后追加
+func TestDailyLineWriter(t *testing.T) {
+	dir := t.TempDir()
+	w := testWriter(t, dir, 0, 0)
+	w.now = func() time.Time { return time.Date(2026, 12, 28, 10, 0, 0, 0, time.UTC) }
+	lw := &dailyLineWriter{w: w}
+	n, err := lw.Write([]byte("hello world\n"))
+	if err != nil || n != len("hello world\n") {
+		t.Fatalf("Write = (%d, %v)", n, err)
+	}
+	if _, err := lw.Write([]byte("second line\r\n")); err != nil {
+		t.Fatal(err)
+	}
+	lines := readFileLines(t, filepath.Join(dir, "2026-12-28.log"))
+	if len(lines) != 2 || lines[0] != "hello world" || lines[1] != "second line" {
+		t.Fatalf("lines = %v", lines)
+	}
+}
+
 // TestDailyLogDisabledWithoutPath 未配置 logger.path 时分类日志不启用、写入为空操作
 func TestDailyLogDisabledWithoutPath(t *testing.T) {
 	d := Daily("disabled-test")

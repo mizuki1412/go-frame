@@ -207,6 +207,24 @@ func readAILogFile(t *testing.T, path string) []logkit.AIEvent {
 	return out
 }
 
+// TestToAILogToolsParameters 工具参数 schema 必须转成真实 JSON Schema（不能是空对象）
+func TestToAILogToolsParameters(t *testing.T) {
+	infos := []*schema.ToolInfo{{
+		Name: "book_search",
+		Desc: "在书中检索",
+		ParamsOneOf: schema.NewParamsOneOfByParams(map[string]*schema.ParameterInfo{
+			"query": {Type: schema.String, Desc: "检索关键词", Required: true},
+		}),
+	}}
+	tools := toAILogTools(infos)
+	if len(tools) != 1 || tools[0].Name != "book_search" {
+		t.Fatalf("工具转换异常: %+v", tools)
+	}
+	if len(tools[0].Parameters) == 0 || !strings.Contains(string(tools[0].Parameters), `"query"`) {
+		t.Fatalf("工具参数 schema 丢失: %s", string(tools[0].Parameters))
+	}
+}
+
 // TestLastToolAgentUserInput 取最后一条用户消息作为本轮用户输入
 func TestLastToolAgentUserInput(t *testing.T) {
 	msgs := []ToolAgentMessage{

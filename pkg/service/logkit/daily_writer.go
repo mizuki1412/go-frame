@@ -10,12 +10,14 @@ import (
 	"github.com/mizuki1412/go-frame/pkg/library/timekit"
 )
 
-// dailyWriter 按日轮转的 JSONL 文件写入器（仅由单个 goroutine 调用，非并发安全）：
-//   - 每天一个文件：<dir>/<YYYY-MM-DD>.log（当日重启续写同一文件）
-//   - 单文件超过 maxBytes 时按序号拆分：<YYYY-MM-DD>.1.log、<YYYY-MM-DD>.2.log …（.log 为第 0 个分片）
-//   - maxRemainDays>0 时，每次跨日清理保留 N 天（含当天）以前的日期文件
+// dailyWriter 按日轮转的追加行写入器（仅由单个 goroutine 或外层加锁后调用，非并发安全）：
+//   - 每天一个文件：<dir>/<YYYY-MM-DD>.log；prefix 非空时为 <dir>/<prefix>-<YYYY-MM-DD>.log
+//     （category 日志用空 prefix；主日志用 logger.name 作 prefix。当日重启续写同一文件）
+//   - 单文件超过 maxBytes 时按序号拆分：<日期>.1.log、<日期>.2.log …（无序号为第 0 个分片）
+//   - maxRemainDays>0 时，每次跨日清理保留 N 天（含当天）以前的同前缀日期文件
 type dailyWriter struct {
 	dir           string
+	prefix        string // 文件名前缀（空=直接用日期作文件名）；非空时文件名为 <prefix>-<日期>.log
 	maxBytes      int64
 	maxRemainDays int
 	loc           *time.Location
@@ -28,8 +30,14 @@ type dailyWriter struct {
 	cleanedDay string   // 最近一次清理过期文件所依据的日期
 }
 
-// newDailyWriter 创建写入器并确保目录存在
+// newDailyWriter 创建分类日志写入器（文件名为 <YYYY-MM-DD>.log）并确保目录存在
 func newDailyWriter(dir string, maxBytes int64, maxRemainDays int) (*dailyWriter, error) {
+	return newNamedDailyWriter(dir, "", maxBytes, maxRemainDays)
+}
+
+// newNamedDailyWriter 创建带文件名前缀的按日写入器（文件名为 <prefix>-<YYYY-MM-DD>.log）；
+// prefix 为空时等价于 newDailyWriter。主日志传 logger.name。
+func newNamedDailyWriter(dir, prefix string, maxBytes int64, maxRemainDays int) (*dailyWriter, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
@@ -39,11 +47,25 @@ func newDailyWriter(dir string, maxBytes int64, maxRemainDays int) (*dailyWriter
 	}
 	return &dailyWriter{
 		dir:           dir,
+		prefix:        prefix,
 		maxBytes:      maxBytes,
 		maxRemainDays: maxRemainDays,
 		loc:           loc,
 		now:           time.Now,
 	}, nil
+}
+
+// fileName 日期+分片序号的文件名：无前缀时 <day>.log / <day>.<n>.log；
+// 有前缀时 <prefix>-<day>.log / <prefix>-<day>.<n>.log（n>0）
+func (w *dailyWriter) fileName(day string, part int) string {
+	base := day
+	if w.prefix != "" {
+		base = w.prefix + "-" + day
+	}
+	if part == 0 {
+		return base + ".log"
+	}
+	return fmt.Sprintf("%s.%d.log", base, part)
 }
 
 // writeLine 追加一行（自动补换行），按需切换日期文件 / 拆分新文件
@@ -105,7 +127,7 @@ func (w *dailyWriter) rotatePart() error {
 
 // openPart 以追加方式打开指定日期+分片文件（不存在则创建）
 func (w *dailyWriter) openPart(part int) error {
-	path := filepath.Join(w.dir, partName(w.day, part))
+	path := filepath.Join(w.dir, w.fileName(w.day, part))
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 	if err != nil {
 		return err
@@ -134,17 +156,13 @@ func (w *dailyWriter) close() error {
 	return err
 }
 
-// partName 日期+分片序号的文件名：0 → <day>.log，n>0 → <day>.<n>.log
-func partName(day string, part int) string {
-	if part == 0 {
-		return day + ".log"
-	}
-	return fmt.Sprintf("%s.%d.log", day, part)
-}
-
 // existingParts 扫描目录，返回指定日期已有的分片及其大小（part → bytes）
 func (w *dailyWriter) existingParts(day string) (map[int]int64, error) {
-	re := regexp.MustCompile(`^` + regexp.QuoteMeta(day) + `(?:\.(\d+))?\.log$`)
+	base := regexp.QuoteMeta(day)
+	if w.prefix != "" {
+		base = regexp.QuoteMeta(w.prefix) + `-` + base
+	}
+	re := regexp.MustCompile(`^` + base + `(?:\.(\d+))?\.log$`)
 	entries, err := os.ReadDir(w.dir)
 	if err != nil {
 		return nil, err
@@ -173,16 +191,18 @@ func (w *dailyWriter) existingParts(day string) (map[int]int64, error) {
 	return parts, nil
 }
 
-// fileDateRe 匹配按日日志文件名（<date>.log / <date>.<n>.log），捕获日期部分
-var fileDateRe = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2})(?:\.\d+)?\.log$`)
-
-// cleanup 清理超过 maxRemainDays 天（含当天共保留 N 天）的日期文件；失败静默忽略
+// cleanup 清理超过 maxRemainDays 天（含当天共保留 N 天）的日期文件；只删除匹配本写入器
+// 前缀（prefix）的日期文件，失败静默忽略
 func (w *dailyWriter) cleanup(today string) {
 	t, err := time.ParseInLocation("2006-01-02", today, w.loc)
 	if err != nil || w.maxRemainDays <= 0 {
 		return
 	}
 	keepFrom := t.AddDate(0, 0, -(w.maxRemainDays - 1))
+	re := regexp.MustCompile(`^(\d{4}-\d{2}-\d{2})(?:\.\d+)?\.log$`)
+	if w.prefix != "" {
+		re = regexp.MustCompile(`^` + regexp.QuoteMeta(w.prefix) + `-(\d{4}-\d{2}-\d{2})(?:\.\d+)?\.log$`)
+	}
 	entries, err := os.ReadDir(w.dir)
 	if err != nil {
 		return
@@ -191,7 +211,7 @@ func (w *dailyWriter) cleanup(today string) {
 		if e.IsDir() {
 			continue
 		}
-		m := fileDateRe.FindStringSubmatch(e.Name())
+		m := re.FindStringSubmatch(e.Name())
 		if m == nil {
 			continue
 		}

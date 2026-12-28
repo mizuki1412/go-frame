@@ -276,7 +276,7 @@ func toAILogUsage(resp *schema.Message) *logkit.AIUsage {
 	}
 }
 
-// toAILogTools 转换工具定义列表（名称 + 说明 + 参数 JSON）
+// toAILogTools 转换工具定义列表（名称 + 说明 + 参数 JSON Schema）
 func toAILogTools(infos []*schema.ToolInfo) []logkit.AITool {
 	if len(infos) == 0 {
 		return nil
@@ -287,9 +287,12 @@ func toAILogTools(infos []*schema.ToolInfo) []logkit.AITool {
 			continue
 		}
 		t := logkit.AITool{Name: ti.Name, Description: ti.Desc}
+		// ParamsOneOf 的字段未导出，直接 json.Marshal 得到 {}；须经 ToJSONSchema 转成真实参数 schema
 		if ti.ParamsOneOf != nil {
-			if b, err := json.Marshal(ti.ParamsOneOf); err == nil && string(b) != "null" {
-				t.Parameters = b
+			if js, err := ti.ParamsOneOf.ToJSONSchema(); err == nil && js != nil {
+				if b, err := json.Marshal(js); err == nil && string(b) != "null" {
+					t.Parameters = b
+				}
 			}
 		}
 		out = append(out, t)

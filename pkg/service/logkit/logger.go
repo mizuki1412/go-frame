@@ -3,6 +3,7 @@ package logkit
 // logger的抽象
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"log/slog"
@@ -52,9 +53,9 @@ func Init() {
 		if configkit.Exist(LogPath) {
 			switch configkit.GetString(LogType) {
 			case "json":
-				fileLogger = slog.New(slog.NewJSONHandler(getRollWriter(), option))
+				fileLogger = slog.New(slog.NewJSONHandler(getFileWriter(), option))
 			default:
-				fileLogger = slog.New(slog.NewTextHandler(getRollWriter(), option))
+				fileLogger = slog.New(slog.NewTextHandler(getFileWriter(), option))
 			}
 		}
 	})
@@ -75,6 +76,47 @@ func Dir() string {
 		filepath = configkit.GetString(configkit.ProjectDir) + "/log"
 	}
 	return stringkit.ClearFilePath(filepath)
+}
+
+// getFileWriter 主日志文件写入器：
+//   - logger.daily=true（默认）按天生成 <日志目录>/<logger.name>-<YYYY-MM-DD>.log，
+//     复用 dailyWriter：单文件超 logger.max-size 拆分 <name>-<日期>.1.log…，按 logger.max-remain 天清理
+//   - logger.daily=false 保持 lumberjack 单文件轮转（<logger.name>.log，按 max-size/max-backups/max-remain）
+func getFileWriter() io.Writer {
+	if configkit.GetBool(LogDaily, true) {
+		name := configkit.GetString(LogName, "main")
+		if name == "" {
+			name = "main"
+		}
+		maxSizeMB := configkit.GetInt(LogMaxSize, 20)
+		if maxSizeMB <= 0 {
+			maxSizeMB = 20
+		}
+		w, err := newNamedDailyWriter(Dir(), name, int64(maxSizeMB)*1024*1024, configkit.GetInt(LogMaxRemain, 0))
+		if err == nil {
+			return &dailyLineWriter{w: w}
+		}
+	}
+	return getRollWriter()
+}
+
+// dailyLineWriter 把 slog 的每次 Write（一条完整日志，text/json 均为单行）同步追加到按日文件；并发安全
+type dailyLineWriter struct {
+	mu sync.Mutex
+	w  *dailyWriter
+}
+
+func (d *dailyLineWriter) Write(p []byte) (int, error) {
+	line := bytes.TrimRight(p, "\r\n")
+	if len(line) > 0 {
+		d.mu.Lock()
+		err := d.w.writeLine(line)
+		d.mu.Unlock()
+		if err != nil {
+			return 0, err
+		}
+	}
+	return len(p), nil
 }
 
 func getRollWriter() io.Writer {
