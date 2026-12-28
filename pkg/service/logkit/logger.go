@@ -67,15 +67,20 @@ func ConsoleEnabled() bool {
 	return consoleEnabled
 }
 
-func getRollWriter() io.Writer {
-	filename := configkit.GetString(LogName)
+// Dir 返回日志目录：logger.path，未配置时回退 project.dir/log（与 getRollWriter 的解析口径一致）。
+// 供复用日志目录的通用按日分类日志（Daily，如 ai-chat/）使用。
+func Dir() string {
 	filepath := configkit.GetString(LogPath)
 	if stringkit.IsNull(filepath) {
 		filepath = configkit.GetString(configkit.ProjectDir) + "/log"
 	}
-	filepath = stringkit.ClearFilePath(filepath)
+	return stringkit.ClearFilePath(filepath)
+}
+
+func getRollWriter() io.Writer {
+	filename := configkit.GetString(LogName)
 	config := &lumberjack.Logger{
-		Filename:   filepath + "/" + filename + ".log",
+		Filename:   Dir() + "/" + filename + ".log",
 		MaxSize:    configkit.GetInt(LogMaxSize),
 		MaxBackups: configkit.GetInt(LogMaxBackups),
 		MaxAge:     configkit.GetInt(LogMaxRemain),

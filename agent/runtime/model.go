@@ -21,8 +21,19 @@ const (
 // claudeMaxTokensDefault claude 组件 MaxTokens 为必填项，未配置时的默认上限
 const claudeMaxTokensDefault = 8192
 
-// NewChatModel 基于配置创建 ChatModel，按 llm.apiType 分派到对应协议的组件
+// NewChatModel 基于配置创建 ChatModel，按 llm.apiType 分派到对应协议的组件。
+// 返回值统一包装为 loggingChatModel：每次 Generate/Stream 调用都会记录一份
+// AI 交互日志（请求消息 + 回复 + 耗时/用量/错误，见 agent/runtime/ailog.go）。
 func NewChatModel() (model.ToolCallingChatModel, error) {
+	cm, err := newBaseChatModel()
+	if err != nil {
+		return nil, err
+	}
+	return wrapChatModel(cm), nil
+}
+
+// newBaseChatModel 按 llm.apiType 创建未包装的底层模型
+func newBaseChatModel() (model.ToolCallingChatModel, error) {
 	apiType := configkit.GetString(LLMApiType, apiTypeOpenAIChatCompletions)
 	switch apiType {
 	case apiTypeOpenAIChatCompletions:

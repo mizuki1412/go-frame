@@ -12,6 +12,7 @@ import (
 	"github.com/cloudwego/eino/schema"
 	"github.com/mizuki1412/go-frame/pkg/class/exception"
 	"github.com/mizuki1412/go-frame/pkg/service/configkit"
+	"github.com/mizuki1412/go-frame/pkg/service/logkit"
 )
 
 // ToolParam 业务工具参数描述（用于自动生成给模型看的参数定义）。
@@ -114,6 +115,19 @@ func (t *toolDefTool) InvokableRun(ctx context.Context, argumentsInJSON string, 
 	return res, nil
 }
 
+// lastToolAgentUserInput 取本轮用户输入：Messages 中最后一条用户消息的正文；
+// 全是 assistant/system 时返回空串。
+func lastToolAgentUserInput(msgs []ToolAgentMessage) string {
+	for i := len(msgs) - 1; i >= 0; i-- {
+		switch strings.ToLower(strings.TrimSpace(msgs[i].Role)) {
+		case "assistant", "ai", "system":
+			continue
+		}
+		return msgs[i].Content
+	}
+	return ""
+}
+
 // StreamToolAgent 运行一次只挂载指定业务工具的轻量 ReAct Agent，并把模型回答的正文增量
 // 通过 onDelta 回调实时吐出（onDelta 为 nil 时只收集完整回答）。
 //
@@ -150,6 +164,9 @@ func StreamToolAgent(ctx context.Context, req ToolAgentRequest, onDelta func(del
 	if maxIter <= 0 {
 		maxIter = configkit.GetInt(AgentMaxIterations, 20)
 	}
+	// ctx 未绑定 AI 交互轮次时自动建立一轮：用户输入取最后一条用户消息，场景取 agent 名，
+	// 本次运行内所有模型调用（含工具循环）共用同一 turnId
+	ctx = logkit.EnsureAITurn(ctx, lastToolAgentUserInput(req.Messages), logkit.AIMeta{Scene: name})
 
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()

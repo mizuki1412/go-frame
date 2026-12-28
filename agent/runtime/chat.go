@@ -10,6 +10,7 @@ import (
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
 	"github.com/mizuki1412/go-frame/pkg/class/exception"
+	"github.com/mizuki1412/go-frame/pkg/service/logkit"
 )
 
 // ChatCompletion 一次性文本补全（系统提示 + 单条用户消息，无工具无历史）。
@@ -17,6 +18,8 @@ import (
 // 不向调用方暴露 eino 类型——主模块保持不直接依赖 eino。
 // temperature < 0 表示不设置（用服务端默认）。
 func ChatCompletion(ctx context.Context, system, user string, temperature float32) (string, error) {
+	// ctx 未绑定 AI 交互轮次时自动建立一轮（type=input 记录用户输入，随后的模型调用归入同一 turnId）
+	ctx = logkit.EnsureAITurn(ctx, user, logkit.AIMeta{Scene: "chat_completion"})
 	cm, err := NewChatModel()
 	if err != nil {
 		return "", err
@@ -41,6 +44,7 @@ func ChatCompletion(ctx context.Context, system, user string, temperature float3
 // eino 类型。imagePaths 为本地图片路径（png/jpg）；temperature < 0 表示不设置
 // （用服务端默认）。要求所配模型支持图片输入。
 func ChatCompletionVision(ctx context.Context, system, user string, imagePaths []string, temperature float32) (string, error) {
+	ctx = logkit.EnsureAITurn(ctx, user, logkit.AIMeta{Scene: "chat_completion_vision"})
 	cm, err := NewChatModel()
 	if err != nil {
 		return "", err

@@ -25,7 +25,7 @@ Go scaffold for vibe-coding REST services (gin + viper + cobra + sqlx/squirrel +
 pkg/                          # reusable infra, MUST NOT depend on mod/*
   class/                        nullable DB wrappers: String, Int64, Time, Decimal, ArrInt, MapString, File, etc.
   library/*kit/                 pure utility packages
-  service/*kit/                 infra kits: restkit, sqlkit, configkit, logkit, tokenkit, rediskit, aikit, mqttkit, netkit, cachekit, cronkit, excelkit, pdfkit, serialkit, storagekit
+  service/*kit/                 infra kits: restkit, sqlkit, configkit, logkit（含通用按日分类日志 Daily 与 AI 交互日志）, tokenkit, rediskit, aikit, mqttkit, netkit, cachekit, cronkit, excelkit, pdfkit, serialkit, storagekit
   cli/                          cobra root command + viper config binding
 agent/                        # eino-ADK agent runtime（规范见 agent/AGENTS.md）
   runtime/                      model.go (chat model factory), runner.go (Runner + middleware wiring)
@@ -67,6 +67,7 @@ AGENTS.md 标准支持层级发现（就近生效）：改某子目录代码时�
 - Config file: `config.yaml` in working dir, override with `-c/--config`.
 - Env placeholders: after `ReadInConfig`, `loadConfig` expands `${ENV_NAME}` in string config values to `os.Getenv(ENV_NAME)`; unset vars expand to empty string (2026-09-19, VERSION 20260919).
 - Key families（常量所在包即拥有者，各包 `flags.go`/`keys.go`）: rest/restkit、db/sqlkit、token/tokenkit、redis/rediskit、logger/logkit 等，外加 agent 栈：
+    - `logger.*`: logger.path/name/level/type/max-size/max-remain/max-backups + `logger.aiLog`（默认 true，AI 交互日志走 `logkit.Daily("ai-chat")`：`<logger.path>/ai-chat/<日期>.log`，JSON Lines：用户输入 / agent→LLM / LLM 回复，复用 path/max-size/max-remain；实现见 `pkg/service/logkit/ailog.go` + `daily.go` 与 `agent/runtime/ailog.go`，`agent/runtime` 模型调用自动埋点；未配置 logger.path 不生效）. 其他分类复用 `logkit.Daily("<category>")`（同一套按日 JSONL/拆分/清理，category 为单级目录名）.
     - `token.*`: expire（会话绝对上限/小时，默认 168）、idle（空闲窗口/小时，默认 1，`<=0` 退化为不滑动）、multiLogin（是否多端在线，默认 true）。token 不透明、无签名密钥，**没有 `token.secret` 这一类密钥配置**。
     - `llm.*`: baseUrl, apiKey, model, maxTokens, apiType (`openai-chat-completions` 默认 / `anthropic-messages`).
     - `agent.*`: skillsDir, stream, maxIterations, checkpointDir, workspaceDir, sessionDir, runTimeout, summarizationTriggerTokens, toolResultMaxChars, toolResultClearTokens, agentsMdFiles — 全部留空安全降级（不启用对应能力）.

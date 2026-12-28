@@ -120,6 +120,8 @@ func (s *Session) Run(ctx context.Context, input string) (interrupted bool, err 
 		ctx, cancel = context.WithTimeout(ctx, time.Duration(timeoutSec)*time.Second)
 		defer cancel()
 	}
+	// AI 交互日志：每轮用户输入开一轮，轮内所有模型调用共用同一 turnId
+	ctx = logkit.EnsureAITurn(ctx, input, logkit.AIMeta{Scene: "agent_repl", SessionID: s.id})
 
 	// 1) 用户输入追加进会话历史
 	s.history = append(s.history, schema.UserMessage(input))
@@ -210,8 +212,9 @@ func (s *Session) Resume(ctx context.Context) error {
 		ctx, cancel = context.WithTimeout(ctx, time.Duration(timeoutSec)*time.Second)
 		defer cancel()
 	}
-	// 恢复同样记录性能数据（等待模型响应的起点重置）
+	// 恢复同样记录性能数据（等待模型响应的起点重置）；AI 交互日志开新的一轮
 	s.perf.LLMStart()
+	ctx = logkit.EnsureAITurn(ctx, "(resume)", logkit.AIMeta{Scene: "agent_repl", SessionID: s.id})
 	events, err := s.runner.Resume(ctx, CheckpointID)
 	if err != nil {
 		return err

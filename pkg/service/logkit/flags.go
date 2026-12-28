@@ -20,6 +20,10 @@ const (
 	LogMaxSize = "logger.max-size"
 	LogLevel   = "logger.level"
 	LogType    = "logger.type"
+	// LogAiLog 是否记录 AI 交互日志（走 logkit.Daily("ai-chat")：<日志目录>/ai-chat/<日期>.log，JSON Lines）。
+	// 复用 logger.path / logger.max-size（单文件上限 MB）/ logger.max-remain（保留天数）；
+	// 仅在配置了 logger.path（开启文件日志）时生效。
+	LogAiLog = "logger.aiLog"
 )
 
 // 本包拥有的配置 flag 在此注册，cli.RootCMD 时统一挂到 root 的 PersistentFlags。
@@ -32,5 +36,6 @@ func init() {
 		f.Int(LogMaxSize, 20, "单文件最大尺寸")
 		f.String(LogLevel, "", "日志等级 debug/info/warn/error")
 		f.String(LogType, "text", "日志写入时的格式 text/json")
+		f.Bool(LogAiLog, true, "是否记录 AI 交互日志（<logger.path>/ai-chat/<日期>.log）")
 	})
 }

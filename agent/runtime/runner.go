@@ -74,6 +74,9 @@ func NewRunner(cm model.ToolCallingChatModel, store adk.CheckPointStore) (*adk.R
 // store 非 nil 时作为 RunnerConfig.CheckPointStore 接入：运行被中断（cancel/interrupt）
 // 时执行状态落盘，可用 Runner.Resume 恢复；store 为 nil 则不启用 checkpoint。
 func NewRunnerWithOptions(cm model.ToolCallingChatModel, store adk.CheckPointStore, opts *RunnerOptions) (*adk.Runner, error) {
+	// 统一套上 AI 交互日志包装（已包装则原样返回）：agent 循环与 summarization
+	// 中间件对模型的每次调用都会被记录（请求消息 + 回复 + 耗时/用量）
+	cm = wrapChatModel(cm)
 	ctx := context.Background()
 	skillsDir, _ := filepath.Abs(configkit.GetString(AgentSkillsDir))
 	stream := configkit.GetBool(AgentStream, true)
